@@ -3,6 +3,7 @@
 import { memo, useMemo } from "react";
 import { lowOf, volumeOf } from "@/lib/transition";
 import type { DeckId, TransitionPlan } from "@/lib/types";
+import { useTranslate } from "@/hooks/use-lang";
 
 const W = 400, H = 56, STEPS = 48;
 const deckName = (id: DeckId | null) => id ? `deck ${id === "A" ? 1 : 2}` : "the outgoing deck";
@@ -21,6 +22,7 @@ type Props = { plan: Pick<TransitionPlan, "volume" | "curve" | "eq" | "eqAt" | "
    low band with the swap point marked. While a mix runs, a line follows its progress. Paths only change with the plan,
    so the progress line is the one thing that moves during playback. */
 export const MixCurves = memo(function MixCurves({ plan, from, to, progress }: Props) {
+  const tr = useTranslate();
   const curves = useMemo(() => ({
     out: path(t => volumeOf(plan, t).out),
     in: path(t => volumeOf(plan, t).in),
@@ -44,10 +46,10 @@ export const MixCurves = memo(function MixCurves({ plan, from, to, progress }: P
         className="absolute inset-y-0 start-(--t) w-px bg-text-1 transition-[inset-inline-start] duration-(--dur-state) ease-linear"/>}
     </div>
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-micro text-text-2" aria-hidden>
-      <span className="flex items-center gap-1.5" data-deck={from ?? undefined}><span className="size-2 bg-data-1"/>Out {from ? (from === "A" ? 1 : 2) : ""}</span>
-      <span className="flex items-center gap-1.5" data-deck={to ?? undefined}><span className="size-2 bg-data-1"/>In {to ? (to === "A" ? 1 : 2) : ""}</span>
-      {bass && <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-5"/>{plan.eq === "gradual" ? "Lows ease across" : `Bass swap at ${Math.round(at * 100)}%`}</span>}
-      {!bass && <span>No bass swap</span>}
+      <span className="flex items-center gap-1.5" data-deck={from ?? undefined}><span className="size-2 bg-data-1"/>{tr("Out")} {from ? (from === "A" ? 1 : 2) : ""}</span>
+      <span className="flex items-center gap-1.5" data-deck={to ?? undefined}><span className="size-2 bg-data-1"/>{tr("In")} {to ? (to === "A" ? 1 : 2) : ""}</span>
+      {bass && <span className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-5"/>{plan.eq === "gradual" ? tr("Lows ease across") : tr("Bass swap at {0}%", { 0: Math.round(at * 100) })}</span>}
+      {!bass && <span>{tr("No bass swap")}</span>}
     </div>
   </div>;
 });

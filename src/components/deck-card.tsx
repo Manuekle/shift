@@ -16,6 +16,7 @@ import { Pick } from "@/components/pick";
 import { IconSwap, TextSwap } from "@/components/motion";
 import { DECK_KEYS } from "@/hooks/use-shortcuts";
 import { useDeckPosition, type DeckPositions } from "@/hooks/use-deck-position";
+import { useTranslate } from "@/hooks/use-lang";
 
 // Rounded so server and client render identical markup.
 const PLACEHOLDER = Array.from({ length: 160 }, (_, i) => Math.round((0.08 + 0.16 * Math.abs(Math.sin(i * 0.57) * Math.cos(i * 0.13))) * 1000) / 1000);
@@ -35,6 +36,7 @@ type WaveformProps = { id: DeckId; peaks: number[]; positions: DeckPositions; du
 /* The track overview, and a seek slider: click or drag to move, the arrows step 5 s (Page up and Page down 30 s), Home
    and End go to the ends. Empty, it says how to load a track and offers the file picker. */
 function Waveform({ id, peaks, positions, duration, enabled, markers, regions, onSeek, onStep, onBrowse }: WaveformProps) {
+  const tr = useTranslate();
   const position = useDeckPosition(positions, id);
   const progress = duration ? Math.max(0, Math.min(1, position / duration)) : 0;
   const root = useRef<HTMLDivElement>(null);
@@ -77,8 +79,8 @@ function Waveform({ id, peaks, positions, duration, enabled, markers, regions, o
     </div> : <>
       <div className="text-line absolute inset-0" aria-hidden><Bars peaks={peaks}/></div>
       <div className="absolute inset-0 flex items-center justify-center gap-3 px-3">
-        <p className="type-body-sm text-text-2 hidden sm:block">Drop a file here or load one from the library</p>
-        <Button size="sm" variant="secondary" onClick={onBrowse} aria-label={`Load a file on deck ${number}`}><Icon icon={Upload}/>Load a file</Button>
+        <p className="type-body-sm text-text-2 hidden sm:block">{tr("Drop a file here or load one from the library")}</p>
+        <Button size="sm" variant="secondary" onClick={onBrowse} aria-label={`Load a file on deck ${number}`}><Icon icon={Upload}/>{tr("Load a file")}</Button>
       </div>
     </>}
   </div>;
@@ -104,19 +106,20 @@ function DeckTime({ id, positions, duration }: { id: DeckId; positions: DeckPosi
   return <>{formatTime(position)}<StatusStripUnit>/ {formatTime(duration)}</StatusStripUnit></>;
 }
 export function DeckCard({ id, deck, track, selected, marks, onSelect, onPlay, onSkip, onSync, onLoop, onSeek, onVolume, onBrowse, silent, onHear, library, onLoadTrack, positions }: Props) {
+  const tr = useTranslate();
   const number = id === "A" ? 1 : 2;
   const looping = deck.loopEnd !== null;
   const keys = DECK_KEYS[id];
   const at = (s: number) => Math.max(0, Math.min(1, s / deck.duration));
   const markers: Marker[] = deck.duration ? [
-    ...(marks.out ? [{ at: at(marks.out[0]), label: `Mix out ${formatTime(marks.out[0])}`, tone: "text-data-6" },
-      { at: at(marks.out[1]), label: `Mix out ends ${formatTime(marks.out[1])}`, tone: "text-data-6" }] : []),
-    ...(marks.in ? [{ at: at(marks.in[0]), label: `Mix in ${formatTime(marks.in[0])}`, tone: "text-data-4" },
-      { at: at(marks.in[1]), label: `Mix in complete ${formatTime(marks.in[1])}`, tone: "text-data-4" }] : []),
+    ...(marks.out ? [{ at: at(marks.out[0]), label: tr("Mix out {0}", { 0: formatTime(marks.out[0]) }), tone: "text-data-6" },
+      { at: at(marks.out[1]), label: tr("Mix out ends {0}", { 0: formatTime(marks.out[1]) }), tone: "text-data-6" }] : []),
+    ...(marks.in ? [{ at: at(marks.in[0]), label: tr("Mix in {0}", { 0: formatTime(marks.in[0]) }), tone: "text-data-4" },
+      { at: at(marks.in[1]), label: tr("Mix in complete {0}", { 0: formatTime(marks.in[1]) }), tone: "text-data-4" }] : []),
   ] : [];
   const regions: Region[] = deck.duration ? [
-    ...(marks.out ? [{ from: at(marks.out[0]), to: at(marks.out[1]), label: `Mix out ${formatTime(marks.out[0])} to ${formatTime(marks.out[1])}`, tone: "text-data-6" }] : []),
-    ...(marks.in ? [{ from: at(marks.in[0]), to: at(marks.in[1]), label: `Mix in ${formatTime(marks.in[0])} to ${formatTime(marks.in[1])}`, tone: "text-data-4" }] : []),
+    ...(marks.out ? [{ from: at(marks.out[0]), to: at(marks.out[1]), label: tr("Mix out {0} to {1}", { 0: formatTime(marks.out[0]), 1: formatTime(marks.out[1]) }), tone: "text-data-6" }] : []),
+    ...(marks.in ? [{ from: at(marks.in[0]), to: at(marks.in[1]), label: tr("Mix in {0} to {1}", { 0: formatTime(marks.in[0]), 1: formatTime(marks.in[1]) }), tone: "text-data-4" }] : []),
   ] : [];
 
   return <Frame data-deck={id} aria-label={`Deck ${number}`} onFocus={onSelect} onPointerDown={onSelect} variant={selected ? "panel" : "frame"} className="min-w-0 transition-colors duration-(--dur-state) ease-out">
@@ -124,27 +127,27 @@ export function DeckCard({ id, deck, track, selected, marks, onSelect, onPlay, o
       {track && <Cover track={track} size={22}/>}
       {library?.length && onLoadTrack
         ? <div className="min-w-0 flex-1" onPointerDown={e => e.stopPropagation()}>
-            <Pick size="sm" value={track?.id ?? null} placeholder="Choose a track" aria-label={`Track on deck ${number}`}
+            <Pick size="sm" value={track?.id ?? null} placeholder={tr("Choose a track")} aria-label={`Track on deck ${number}`}
               items={library.map(t => ({ value: t.id, label: `${t.title} · ${t.artist}` }))} onValueChange={onLoadTrack}/>
           </div>
-        : <FrameTitle title={track ? `${track.title} · ${track.artist}` : undefined}>{track?.title ?? "No track loaded"}</FrameTitle>}
+        : <FrameTitle title={track ? `${track.title} · ${track.artist}` : undefined}>{track?.title ?? tr("No track loaded")}</FrameTitle>}
       <FrameStatus>
         {silent
-          ? <Hint label={`${silent}. Click to hear this deck.`}>
+          ? <Hint label={tr("{0}. Click to hear this deck.", { 0: silent })}>
               <Button size="sm" variant="ghost" onClick={onHear} aria-label={`Deck ${number} plays but is silent: ${silent}. Make it heard`}>
-                <Status size="sm" status="warn"><TextSwap>Silent</TextSwap></Status>
+                <Status size="sm" status="warn"><TextSwap>{tr("Silent")}</TextSwap></Status>
               </Button>
             </Hint>
-          : <Status size="sm" status={deck.playing ? "running" : track ? "paused" : "idle"}><TextSwap>{deck.playing ? "Playing" : track ? "Cued" : "Empty"}</TextSwap></Status>}
+          : <Status size="sm" status={deck.playing ? "running" : track ? "paused" : "idle"}><TextSwap>{deck.playing ? tr("Playing") : track ? tr("Cued") : tr("Empty")}</TextSwap></Status>}
       </FrameStatus>
-      <FrameValue meta>Deck {number}</FrameValue>
+      <FrameValue meta>{tr("Deck")} {number}</FrameValue>
     </FrameHeader>
     <FrameBody padding="none">
-      <StatusStrip variant="plain" label={`Deck ${number} readout`}>
-        <StatusStripCell><StatusStripLabel>Time</StatusStripLabel><StatusStripValue><DeckTime id={id} positions={positions} duration={deck.duration}/></StatusStripValue></StatusStripCell>
-        <StatusStripCell><StatusStripLabel>Tempo</StatusStripLabel><StatusStripValue>{track?.bpm ? (track.bpm * deck.rate).toFixed(1) : "-"}<StatusStripUnit>bpm</StatusStripUnit></StatusStripValue></StatusStripCell>
-        <StatusStripCell><StatusStripLabel>Transition</StatusStripLabel><StatusStripValue>{marks.out ? `Out ${formatTime(marks.out[0])}` : marks.in ? `In ${formatTime(marks.in[0])}` : "-"}</StatusStripValue></StatusStripCell>
-        <StatusStripCell><StatusStripLabel>Gain</StatusStripLabel><StatusStripValue>{deck.trim > 0 ? "+" : ""}{deck.trim.toFixed(1)}<StatusStripUnit>dB</StatusStripUnit></StatusStripValue></StatusStripCell>
+      <StatusStrip variant="plain" label={tr("Deck {0} readout", { 0: number })}>
+        <StatusStripCell><StatusStripLabel>{tr("Time")}</StatusStripLabel><StatusStripValue><DeckTime id={id} positions={positions} duration={deck.duration}/></StatusStripValue></StatusStripCell>
+        <StatusStripCell><StatusStripLabel>{tr("Tempo")}</StatusStripLabel><StatusStripValue>{track?.bpm ? (track.bpm * deck.rate).toFixed(1) : "-"}<StatusStripUnit>{tr("bpm")}</StatusStripUnit></StatusStripValue></StatusStripCell>
+        <StatusStripCell><StatusStripLabel>{tr("Transition")}</StatusStripLabel><StatusStripValue>{marks.out ? tr("Out {0}", { 0: formatTime(marks.out[0]) }) : marks.in ? tr("In {0}", { 0: formatTime(marks.in[0]) }) : "-"}</StatusStripValue></StatusStripCell>
+        <StatusStripCell><StatusStripLabel>{tr("Gain")}</StatusStripLabel><StatusStripValue>{deck.trim > 0 ? "+" : ""}{deck.trim.toFixed(1)}<StatusStripUnit>{tr("dB")}</StatusStripUnit></StatusStripValue></StatusStripCell>
       </StatusStrip>
     </FrameBody>
     <FrameBody padding="none">
@@ -154,26 +157,26 @@ export function DeckCard({ id, deck, track, selected, marks, onSelect, onPlay, o
     </FrameBody>
     <FrameFooter>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        <Hint label={`${deck.playing ? "Pause" : "Play"} deck ${number}`} keys={keys.play}>
+        <Hint label={tr("{0} deck {1}", { 0: deck.playing ? tr("Pause") : tr("Play"), 1: number })} keys={keys.play}>
           <Button size="icon-sm" variant="ghost" onClick={onPlay} disabled={!track} aria-pressed={deck.playing} aria-label={`${deck.playing ? "Pause" : "Play"} deck ${number}`}><IconSwap active={deck.playing} from={Play} to={Pause}/></Button>
         </Hint>
-        <Hint label="Jump back 4 beats">
+        <Hint label={tr("Jump back 4 beats")}>
           <Button size="icon-sm" variant="ghost" onClick={() => onSkip(-4)} disabled={!track} aria-label={`Jump deck ${number} back 4 beats`}><Icon icon={Previous}/></Button>
         </Hint>
-        <Hint label="Jump forward 4 beats">
+        <Hint label={tr("Jump forward 4 beats")}>
           <Button size="icon-sm" variant="ghost" onClick={() => onSkip(4)} disabled={!track} aria-label={`Jump deck ${number} forward 4 beats`}><Icon icon={Next}/></Button>
         </Hint>
-        <Hint label={`Sync deck ${number} to the other deck`} keys={keys.sync}>
-          <Button size="sm" variant="secondary" onClick={onSync} disabled={!track}>Sync tempo</Button>
+        <Hint label={tr("Sync deck {0} to the other deck", { 0: number })} keys={keys.sync}>
+          <Button size="sm" variant="secondary" onClick={onSync} disabled={!track}>{tr("Sync tempo")}</Button>
         </Hint>
-        <Hint label={looping ? "Exit loop" : "Loop 4 beats"}>
+        <Hint label={looping ? tr("Exit loop") : tr("Loop 4 beats")}>
           <Button size="icon-sm" variant="ghost" onClick={onLoop} disabled={!track} aria-pressed={looping} aria-label={looping ? `Exit deck ${number} loop` : `Loop 4 beats on deck ${number}`}><Icon icon={Repeat}/></Button>
         </Hint>
         <div className="ms-auto flex min-w-32 flex-1 items-center gap-2">
           <Slider aria-label={`Deck ${number} volume`} min={0} max={100} value={Math.round(deck.volume * 100)}
             onValueChange={v => onVolume((Array.isArray(v) ? v[0] : v) / 100)} format={{ style: "unit", unit: "percent" }} showValue/>
         </div>
-        <Hint label={`Load a file on deck ${number}`}>
+        <Hint label={tr("Load a file on deck {0}", { 0: number })}>
           <Button size="icon-sm" variant="ghost" onClick={onBrowse} aria-label={`Load a file on deck ${number}`}><Icon icon={Upload}/></Button>
         </Hint>
       </div>

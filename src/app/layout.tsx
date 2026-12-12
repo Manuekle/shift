@@ -3,6 +3,7 @@ import "@/components/sodium/styles.css";
 import "./globals.css";
 import "./transitions.css";
 import { SodiumPortalProvider } from "@/lib/sodium/portal";
+import { LangProvider } from "@/hooks/use-lang";
 import { Toaster } from "@/components/sodium/ui/toast";
 import { GlimmProvider } from "glimm/next";
 
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* Moving between rooms (Decks, Stems, Studio, Karaoke, Rhythm) sweeps a band of warm oranges, Shift's own hues.
           The room links are glimm's TransitionLink; see dj-app.tsx and the rooms' back links. */}
       <GlimmProvider palette="ember" brightness={0.85} sweepMs={900} outroMs={180}>
-        <SodiumPortalProvider>{children}<Toaster/></SodiumPortalProvider>
+        <SodiumPortalProvider><LangProvider>{children}<Toaster/></LangProvider></SodiumPortalProvider>
       </GlimmProvider>
     </body>
   </html>;

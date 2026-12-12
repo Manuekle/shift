@@ -23,6 +23,7 @@ import { Add, Icon, Pause, Play, Subtract, TrashCan, Upload } from "@/components
 import { formatTime } from "@/lib/types";
 import { FX_CATEGORIES, FX_LIBRARY, type FxCategory } from "@/lib/procedural/library";
 import { patchBuffer, patchRoot } from "@/lib/procedural/synth";
+import { useTranslate } from "@/hooks/use-lang";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const semis = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)} st`;
@@ -84,6 +85,7 @@ function Piano({ from, held, keyLabels, onDown, onUp }: {
 }
 
 export function Studio({ dj }: { dj: DJ }) {
+  const tr = useTranslate();
   const sampler = useRef<Sampler | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [tone, setTone] = useState<ToneId | typeof SAMPLE | typeof FX>("keys");
@@ -219,12 +221,12 @@ export function Studio({ dj }: { dj: DJ }) {
     };
     const refresh = () => {
       const names: string[] = [];
-      access.inputs.forEach(input => { input.onmidimessage = onMessage; if (input.state === "connected") names.push(input.name ?? "MIDI keyboard"); });
+      access.inputs.forEach(input => { input.onmidimessage = onMessage; if (input.state === "connected") names.push(input.name ?? tr("MIDI keyboard")); });
       setKeyboards(names);
     };
     access.onstatechange = refresh;
     refresh();
-  }, []);
+  }, [tr]);
   useEffect(() => () => {
     const access = midiAccess.current;
     if (!access) return;
@@ -232,13 +234,13 @@ export function Studio({ dj }: { dj: DJ }) {
     access.inputs.forEach(input => { input.onmidimessage = null; });
   }, []);
   async function connectKeyboard() {
-    if (!navigator.requestMIDIAccess) { toast.fail("This browser has no MIDI support. Use Chrome, Edge or Firefox."); return; }
+    if (!navigator.requestMIDIAccess) { toast.fail(tr("This browser has no MIDI support. Use Chrome, Edge or Firefox.")); return; }
     try {
       const access = await navigator.requestMIDIAccess();
       midiAccess.current = access;
       listen(access);
       await ensure();
-    } catch { toast.fail("MIDI access was refused. Allow it in the site settings and try again."); }
+    } catch { toast.fail(tr("MIDI access was refused. Allow it in the site settings and try again.")); }
   }
 
   /* An imported .mid file plays through the chosen sound and effects, its keys lighting on the piano. */
@@ -246,14 +248,14 @@ export function Studio({ dj }: { dj: DJ }) {
     if (!file) return;
     try {
       const data = parseMidi(await file.arrayBuffer());
-      if (!data.notes.length && !data.drums.length) { toast.fail(`${file.name} has no notes to play.`); return; }
+      if (!data.notes.length && !data.drums.length) { toast.fail(tr("{0} has no notes to play.", { 0: file.name })); return; }
       stopSong();
-      setSong({ title: file.name.replace(/(\.(mid|midi|smf))+$/i, "") || data.name || "Untitled", data });
+      setSong({ title: file.name.replace(/(\.(mid|midi|smf))+$/i, "") || data.name || tr("Untitled"), data });
       // Show the octaves the song lives in.
       const sorted = data.notes.map(n => n.midi).sort((a, b) => a - b);
       if (sorted.length) setOctave(Math.max(1, Math.min(6, Math.floor(sorted[Math.floor(sorted.length / 2)] / 12) - 1)));
-      toast(`${file.name}: ${data.notes.length} notes${data.drums.length ? ` and ${data.drums.length} drum hits on the kit` : ""}, ${formatTime(data.duration)}.`);
-    } catch (e) { toast.fail(e instanceof Error && e.message.startsWith("This") ? e.message : `${file.name} could not be read as MIDI.`); }
+      toast(tr("{0}: {1} notes{2}, {3}.", { 0: file.name, 1: data.notes.length, 2: data.drums.length ? tr(" and {0} drum hits on the kit", { 0: data.drums.length }) : "", 3: formatTime(data.duration) }));
+    } catch (e) { toast.fail(e instanceof Error && e.message.startsWith("This") ? e.message : tr("{0} could not be read as MIDI.", { 0: file.name })); }
   }
   const songHeldRef = useRef(new Set<number>());
   const onSongNote = useCallback((midi: number, on: boolean) => {
@@ -306,13 +308,13 @@ export function Studio({ dj }: { dj: DJ }) {
     if (!file) return;
     if (MIDI_FILE.test(file.name) || file.type === "audio/midi") { void importMidi(file); return; }
     const s = await ensure();
-    if (!s) { toast.fail("Audio is not ready yet. Try again in a moment."); return; }
+    if (!s) { toast.fail(tr("Audio is not ready yet. Try again in a moment.")); return; }
     try {
       const seconds = await s.useFile(file, root);
       setSample({ name: file.name.replace(/\.[^.]+$/, ""), seconds });
       setTone(SAMPLE);
-      toast(`${file.name} is on the keys. Its own pitch plays on ${noteName(root)}.`);
-    } catch { toast.fail(`${file.name} could not be read as audio.`); }
+      toast(tr("{0} is on the keys. Its own pitch plays on {1}.", { 0: file.name, 1: noteName(root) }));
+    } catch { toast.fail(tr("{0} could not be read as audio.", { 0: file.name })); }
   }
   function changeRoot(next: number) { setRoot(next); sampler.current?.setRoot(next); }
   const set = (patch: Partial<SoundSettings>) => setSound(prev => ({ ...prev, ...patch }));
@@ -336,97 +338,97 @@ export function Studio({ dj }: { dj: DJ }) {
   const deckTempo = dj.liveTrack?.bpm ? Math.round(dj.liveTrack.bpm * dj.decks[dj.live].rate * 10) / 10 : null;
 
   const keyLabels = typing ? new Map(KEYMAP.map((k, i) => [from + i, k === ";" || k === "'" ? k : k.toUpperCase()])) : null;
-  const soundItems = [...TONES.map(t => ({ value: t.id, label: t.label })), { value: SAMPLE, label: sample ? `Sample: ${sample.name}` : "Load a sample" },
-    { value: FX, label: `Sound fx: ${fxOnKeys ? fxLabel(fxOnKeys.category, fxOnKeys.index) : fxLabel(fxCategory, fxIndex)}` }];
+  const soundItems = [...TONES.map(t => ({ value: t.id, label: t.label })), { value: SAMPLE, label: sample ? tr("Sample: {0}", { 0: sample.name }) : tr("Load a sample") },
+    { value: FX, label: tr("Sound fx: {0}", { 0: fxOnKeys ? fxLabel(fxOnKeys.category, fxOnKeys.index) : fxLabel(fxCategory, fxIndex) }) }];
   const soundName = tone === SAMPLE ? sample?.name ?? "" : tone === FX && fxOnKeys ? fxLabel(fxOnKeys.category, fxOnKeys.index) : TONES.find(t => t.id === tone)?.label ?? "";
 
-  return <Frame aria-label="Studio" id="studio">
+  return <Frame aria-label={tr("Studio")} id="studio">
     <FrameHeader>
-      <FrameTitle>Studio</FrameTitle>
-      <FrameStatus><Status size="sm" status={beating || songPlaying ? "running" : "idle"}><TextSwap>{beating && songPlaying ? "Beat and song" : beating ? "Beat playing" : songPlaying ? "Song playing" : "Idle"}</TextSwap></Status></FrameStatus>
+      <FrameTitle>{tr("Studio")}</FrameTitle>
+      <FrameStatus><Status size="sm" status={beating || songPlaying ? "running" : "idle"}><TextSwap>{beating && songPlaying ? tr("Beat and song") : beating ? tr("Beat playing") : songPlaying ? tr("Song playing") : tr("Idle")}</TextSwap></Status></FrameStatus>
       <FrameValue meta className="hidden truncate sm:inline">{soundName}</FrameValue>
       <FrameActions>
-        <Hint label="Play any audio file from the piano">
-          <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}><Icon icon={Upload}/>Load sound</Button>
+        <Hint label={tr("Play any audio file from the piano")}>
+          <Button size="sm" variant="secondary" onClick={() => fileInput.current?.click()}><Icon icon={Upload}/>{tr("Load sound")}</Button>
         </Hint>
         <div className="sr-only" aria-hidden>
-          <Input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.mid,.midi" tabIndex={-1} aria-label="Sound file"
+          <Input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.mid,.midi" tabIndex={-1} aria-label={tr("Sound file")}
             onChange={e => { void loadSample(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }}/>
-          <Input ref={midiInput} type="file" accept=".mid,.midi,.smf,audio/midi,audio/x-midi" tabIndex={-1} aria-label="MIDI file"
+          <Input ref={midiInput} type="file" accept=".mid,.midi,.smf,audio/midi,audio/x-midi" tabIndex={-1} aria-label={tr("MIDI file")}
             onChange={e => { void importMidi(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }}/>
         </div>
       </FrameActions>
     </FrameHeader>
     <FrameBody padding="none">
-      <section aria-label="Sound" className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line p-3">
+      <section aria-label={tr("Sound")} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line p-3">
         <Field orientation="horizontal" className="w-auto gap-2">
-          <FieldLabel>Sound</FieldLabel>
+          <FieldLabel>{tr("Sound")}</FieldLabel>
           <Pick items={soundItems} value={tone} className="w-48" onValueChange={v => void chooseTone(v)}/>
         </Field>
         {tone === SAMPLE && <>
           <Field orientation="horizontal" className="w-auto gap-2">
-            <FieldLabel>Root note</FieldLabel>
+            <FieldLabel>{tr("Root note")}</FieldLabel>
             <Pick items={ROOTS} value={String(root)} className="w-24" onValueChange={v => changeRoot(Number(v))}/>
           </Field>
           <Field orientation="horizontal" className="w-auto gap-2">
             <Switch size="sm" checked={sound.loop} onCheckedChange={loop => set({ loop })}/>
-            <FieldLabel>Loop while held</FieldLabel>
+            <FieldLabel>{tr("Loop while held")}</FieldLabel>
           </Field>
         </>}
-        <ButtonGroup aria-label="Octave">
-          <Button size="icon-sm" variant="secondary" aria-label="Octave down" disabled={octave <= 1} onClick={() => setOctave(o => o - 1)}><Icon icon={Subtract}/></Button>
-          <ButtonGroupText className="type-code-sm">Octave {octave}</ButtonGroupText>
-          <Button size="icon-sm" variant="secondary" aria-label="Octave up" disabled={octave >= 6} onClick={() => setOctave(o => o + 1)}><Icon icon={Add}/></Button>
+        <ButtonGroup aria-label={tr("Octave")}>
+          <Button size="icon-sm" variant="secondary" aria-label={tr("Octave down")} disabled={octave <= 1} onClick={() => setOctave(o => o - 1)}><Icon icon={Subtract}/></Button>
+          <ButtonGroupText className="type-code-sm">{tr("Octave")} {octave}</ButtonGroupText>
+          <Button size="icon-sm" variant="secondary" aria-label={tr("Octave up")} disabled={octave >= 6} onClick={() => setOctave(o => o + 1)}><Icon icon={Add}/></Button>
         </ButtonGroup>
         <Field orientation="horizontal" className="w-auto gap-2">
           <Switch size="sm" checked={typing} onCheckedChange={setTyping}/>
-          <FieldLabel>Play with computer keys</FieldLabel>
+          <FieldLabel>{tr("Play with computer keys")}</FieldLabel>
         </Field>
-        {typing && <span className="flex items-center gap-1.5 type-body-sm text-text-2"><Kbd keys="a"/> to <Kbd keys="'"/> play, <Kbd keys="z"/> <Kbd keys="x"/> change octave</span>}
+        {typing && <span className="flex items-center gap-1.5 type-body-sm text-text-2"><Kbd keys="a"/> {tr("to")} <Kbd keys="'"/> {tr("play,")} <Kbd keys="z"/> <Kbd keys="x"/> {tr("change octave")}</span>}
       </section>
 
-      <section aria-label="MIDI" className="flex flex-col md:flex-row">
+      <section aria-label={tr("MIDI")} className="flex flex-col md:flex-row">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3 md:flex-1 md:border-e">
-          <h3 className="type-label-sm text-text-2">MIDI keyboard</h3>
+          <h3 className="type-label-sm text-text-2">{tr("MIDI keyboard")}</h3>
           {keyboards === null
-            ? <Button size="sm" variant="secondary" onClick={() => void connectKeyboard()}>Connect keyboard</Button>
-            : <Status size="sm" status={keyboards.length ? "ok" : "idle"}>{keyboards.length ? keyboards.join(", ") : "None plugged in"}</Status>}
-          <span className="type-body-sm text-text-2">{keyboards === null ? "Play the piano from a USB or Bluetooth keyboard." : keyboards.length ? "Velocity, sustain pedal and pitch wheel work." : "Plug one in; it shows up here."}</span>
+            ? <Button size="sm" variant="secondary" onClick={() => void connectKeyboard()}>{tr("Connect keyboard")}</Button>
+            : <Status size="sm" status={keyboards.length ? "ok" : "idle"}>{keyboards.length ? keyboards.join(", ") : tr("None plugged in")}</Status>}
+          <span className="type-body-sm text-text-2">{keyboards === null ? tr("Play the piano from a USB or Bluetooth keyboard.") : keyboards.length ? tr("Velocity, sustain pedal and pitch wheel work.") : tr("Plug one in; it shows up here.")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-3 md:flex-1">
-          <h3 className="type-label-sm text-text-2">MIDI file</h3>
+          <h3 className="type-label-sm text-text-2">{tr("MIDI file")}</h3>
           {song ? <>
             <span className="min-w-0 truncate type-body-sm text-text-1" title={song.title}>{song.title}</span>
-            <span className="type-code-sm text-text-2">{song.data.notes.length} notes{song.data.drums.length ? `, ${song.data.drums.length} drum hits` : ""}, {formatTime(songPlaying ? songAt : 0)} / {formatTime(song.data.duration)}</span>
+            <span className="type-code-sm text-text-2">{song.data.notes.length} {tr("notes")}{song.data.drums.length ? tr(", {0} drum hits", { 0: song.data.drums.length }) : ""}, {formatTime(songPlaying ? songAt : 0)} / {formatTime(song.data.duration)}</span>
             <Button size="sm" variant="secondary" aria-pressed={songPlaying} onClick={() => void toggleSong()}>
-              <Icon icon={songPlaying ? Pause : Play}/>{songPlaying ? "Stop song" : "Play song"}
+              <Icon icon={songPlaying ? Pause : Play}/>{songPlaying ? tr("Stop song") : tr("Play song")}
             </Button>
             <Field orientation="horizontal" className="w-auto gap-2">
               <Switch size="sm" checked={songLoop} onCheckedChange={setSongLoop}/>
-              <FieldLabel>Loop</FieldLabel>
+              <FieldLabel>{tr("Loop")}</FieldLabel>
             </Field>
-            <Button size="sm" variant="ghost" onClick={() => midiInput.current?.click()}>Replace</Button>
+            <Button size="sm" variant="ghost" onClick={() => midiInput.current?.click()}>{tr("Replace")}</Button>
           </> : <>
-            <Button size="sm" variant="secondary" onClick={() => midiInput.current?.click()}><Icon icon={Upload}/>Import .mid file</Button>
-            <span className="type-body-sm text-text-2">Plays its melody with the sound above.</span>
+            <Button size="sm" variant="secondary" onClick={() => midiInput.current?.click()}><Icon icon={Upload}/>{tr("Import .mid file")}</Button>
+            <span className="type-body-sm text-text-2">{tr("Plays its melody with the sound above.")}</span>
           </>}
         </div>
       </section>
 
       <Piano from={from} held={songHeld.size ? new Set([...held, ...songHeld]) : held} keyLabels={keyLabels} onDown={m => void down(m)} onUp={up}/>
 
-      <section aria-label="Sound shaping" className="grid grid-cols-3 gap-x-2 gap-y-3 border-b border-line p-3 sm:grid-cols-5 xl:grid-cols-10">
+      <section aria-label={tr("Sound shaping")} className="grid grid-cols-3 gap-x-2 gap-y-3 border-b border-line p-3 sm:grid-cols-5 xl:grid-cols-10">
         {([
-          ["Pitch", sound.transpose, -24, 24, 0, semis, "text-data-1", (v: number) => set({ transpose: Math.round(v) })],
-          ["Fine tune", sound.fine, -100, 100, 0, cents, "text-data-1", (v: number) => set({ fine: v })],
-          ["Attack", sound.attack, 0.002, 2, DEFAULT_SOUND.attack, ms, "text-data-2", (v: number) => set({ attack: v })],
-          ["Release", sound.release, 0.01, 4, DEFAULT_SOUND.release, ms, "text-data-2", (v: number) => set({ release: v })],
-          ["Filter", sound.cutoff, 0, 1, 1, pct, "text-data-3", (v: number) => set({ cutoff: v })],
-          ["Resonance", sound.resonance, 0, 1, DEFAULT_SOUND.resonance, pct, "text-data-3", (v: number) => set({ resonance: v })],
-          ["Drive", sound.drive, 0, 1, 0, pct, "text-data-4", (v: number) => set({ drive: v })],
-          ["Delay", sound.delay, 0, 1, 0, pct, "text-data-5", (v: number) => set({ delay: v })],
-          ["Reverb", sound.reverb, 0, 1, DEFAULT_SOUND.reverb, pct, "text-data-5", (v: number) => set({ reverb: v })],
-          ["Volume", sound.volume, 0, 1, DEFAULT_SOUND.volume, pct, "text-data-6", (v: number) => set({ volume: v })],
+          [tr("Pitch"), sound.transpose, -24, 24, 0, semis, "text-data-1", (v: number) => set({ transpose: Math.round(v) })],
+          [tr("Fine tune"), sound.fine, -100, 100, 0, cents, "text-data-1", (v: number) => set({ fine: v })],
+          [tr("Attack"), sound.attack, 0.002, 2, DEFAULT_SOUND.attack, ms, "text-data-2", (v: number) => set({ attack: v })],
+          [tr("Release"), sound.release, 0.01, 4, DEFAULT_SOUND.release, ms, "text-data-2", (v: number) => set({ release: v })],
+          [tr("Filter"), sound.cutoff, 0, 1, 1, pct, "text-data-3", (v: number) => set({ cutoff: v })],
+          [tr("Resonance"), sound.resonance, 0, 1, DEFAULT_SOUND.resonance, pct, "text-data-3", (v: number) => set({ resonance: v })],
+          [tr("Drive"), sound.drive, 0, 1, 0, pct, "text-data-4", (v: number) => set({ drive: v })],
+          [tr("Delay"), sound.delay, 0, 1, 0, pct, "text-data-5", (v: number) => set({ delay: v })],
+          [tr("Reverb"), sound.reverb, 0, 1, DEFAULT_SOUND.reverb, pct, "text-data-5", (v: number) => set({ reverb: v })],
+          [tr("Volume"), sound.volume, 0, 1, DEFAULT_SOUND.volume, pct, "text-data-6", (v: number) => set({ volume: v })],
         ] as const).map(([label, value, min, max, reset, format, tint, onChange]) => <div key={label} className="flex flex-col items-center gap-1">
           <Knob label={label} value={value} min={min} max={max} reset={reset} format={format} tone={tint} onChange={onChange}/>
           <span className="type-label-sm text-text-2" aria-hidden>{label}</span>
@@ -434,16 +436,16 @@ export function Studio({ dj }: { dj: DJ }) {
         </div>)}
       </section>
 
-      <section aria-label="Sound fx" className="flex flex-col gap-3 border-b border-line p-3">
+      <section aria-label={tr("Sound fx")} className="flex flex-col gap-3 border-b border-line p-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h3 className="type-label-sm text-text-2">Sound fx</h3>
-          <SegmentedControl size="sm" aria-label="Sound fx kind" value={fxCategory} onValueChange={v => { setFxCategory(v as FxCategory); setFxIndex(0); }}>
+          <h3 className="type-label-sm text-text-2">{tr("Sound fx")}</h3>
+          <SegmentedControl size="sm" aria-label={tr("Sound fx kind")} value={fxCategory} onValueChange={v => { setFxCategory(v as FxCategory); setFxIndex(0); }}>
             {FX_CATEGORIES.map(c => <SegmentedControlItem key={c.id} value={c.id}>{c.label}</SegmentedControlItem>)}
           </SegmentedControl>
-          <Hint label={`Play ${fxLabel(fxCategory, fxIndex)} at any pitch from the piano`}>
-            <Button size="sm" variant="secondary" onClick={() => void fxToKeys()}>Use on piano</Button>
+          <Hint label={tr("Play {0} at any pitch from the piano", { 0: fxLabel(fxCategory, fxIndex) })}>
+            <Button size="sm" variant="secondary" onClick={() => void fxToKeys()}>{tr("Use on piano")}</Button>
           </Hint>
-          <span className="type-body-sm text-text-2">Pads go through the knobs above. The beat&apos;s Sound fx row plays the last pad pressed.</span>
+          <span className="type-body-sm text-text-2">{tr("Pads go through the knobs above. The beat&apos;s Sound fx row plays the last pad pressed.")}</span>
         </div>
         {/* Every press plays, the chosen pad included, so these are buttons; the chosen one is the raised secondary. */}
         <div role="group" aria-label={`${FX_CATEGORIES.find(c => c.id === fxCategory)?.label} pads`} className="grid grid-cols-6 gap-2 lg:grid-cols-12">
@@ -452,34 +454,34 @@ export function Studio({ dj }: { dj: DJ }) {
         </div>
       </section>
 
-      <section aria-label="Beat maker" className="flex flex-col">
+      <section aria-label={tr("Beat maker")} className="flex flex-col">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line p-3">
           <Button size="sm" onClick={() => void toggleBeat()} aria-pressed={beating}>
-            <Icon icon={beating ? Pause : Play}/>{beating ? "Stop beat" : "Play beat"}
+            <Icon icon={beating ? Pause : Play}/>{beating ? tr("Stop beat") : tr("Play beat")}
           </Button>
           <Field orientation="horizontal" className="w-auto gap-2">
-            <FieldLabel>Pattern</FieldLabel>
-            <Pick placeholder="Your pattern" items={PATTERNS.map(p => ({ value: p.id, label: p.label }))} value={preset || null} className="w-44"
+            <FieldLabel>{tr("Pattern")}</FieldLabel>
+            <Pick placeholder={tr("Your pattern")} items={PATTERNS.map(p => ({ value: p.id, label: p.label }))} value={preset || null} className="w-44"
               onValueChange={applyPreset}/>
           </Field>
           <div className={cn("flex items-center gap-2", locked && "pointer-events-none opacity-60")} aria-disabled={locked || undefined}>
-            <Knob label="Tempo" value={locked && deckTempo ? deckTempo : bpm} min={60} max={180} reset={120} format={v => `${Math.round(v * 10) / 10} BPM`} tone="text-data-1" onChange={v => setBpm(Math.round(v))}/>
-            <span className="type-code-sm text-text-1" aria-hidden>{locked && deckTempo ? deckTempo : bpm} BPM</span>
+            <Knob label={tr("Tempo")} value={locked && deckTempo ? deckTempo : bpm} min={60} max={180} reset={120} format={v => `${Math.round(v * 10) / 10} BPM`} tone="text-data-1" onChange={v => setBpm(Math.round(v))}/>
+            <span className="type-code-sm text-text-1" aria-hidden>{locked && deckTempo ? deckTempo : bpm} {tr("BPM")}</span>
           </div>
-          <Hint label={deckTempo ? "Play the beat on the live deck's bars, at its tempo, following tempo changes and mixes" : "Play a track with a tempo on a deck first"}>
+          <Hint label={deckTempo ? tr("Play the beat on the live deck's bars, at its tempo, following tempo changes and mixes") : tr("Play a track with a tempo on a deck first")}>
             <Field orientation="horizontal" className="w-auto gap-2">
               <Switch size="sm" checked={locked} disabled={!deckTempo && !locked} onCheckedChange={setLocked}/>
-              <FieldLabel>Lock to deck</FieldLabel>
+              <FieldLabel>{tr("Lock to deck")}</FieldLabel>
             </Field>
           </Hint>
-          {!locked && <Hint label={deckTempo ? `Set the beat to ${deckTempo} BPM` : "Load a track with a tempo on a deck first"}>
-            <Button size="sm" variant="ghost" disabled={!deckTempo} onClick={() => deckTempo && setBpm(Math.round(deckTempo))}>Match tempo</Button>
+          {!locked && <Hint label={deckTempo ? tr("Set the beat to {0} BPM", { 0: deckTempo }) : tr("Load a track with a tempo on a deck first")}>
+            <Button size="sm" variant="ghost" disabled={!deckTempo} onClick={() => deckTempo && setBpm(Math.round(deckTempo))}>{tr("Match tempo")}</Button>
           </Hint>}
           <div className="flex items-center gap-2">
-            <Knob label="Drum volume" value={drumVolume} min={0} max={1} reset={0.8} format={pct} tone="text-data-6" onChange={setDrumVolume}/>
-            <span className="type-label-sm text-text-2" aria-hidden>Drums {pct(drumVolume)}</span>
+            <Knob label={tr("Drum volume")} value={drumVolume} min={0} max={1} reset={0.8} format={pct} tone="text-data-6" onChange={setDrumVolume}/>
+            <span className="type-label-sm text-text-2" aria-hidden>{tr("Drums")} {pct(drumVolume)}</span>
           </div>
-          <Button size="sm" variant="ghost" className="ms-auto" onClick={() => { setPattern(emptyPattern()); setPreset(""); }}><Icon icon={TrashCan}/>Clear pattern</Button>
+          <Button size="sm" variant="ghost" className="ms-auto" onClick={() => { setPattern(emptyPattern()); setPreset(""); }}><Icon icon={TrashCan}/>{tr("Clear pattern")}</Button>
         </div>
         <div className="overflow-x-auto p-3">
           <div className="flex min-w-xl flex-col gap-1.5">

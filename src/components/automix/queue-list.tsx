@@ -11,6 +11,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/s
 import { Hint } from "@/components/hint";
 import { Add, ArrowDown, ArrowUp, Close, Icon, Next, Play, Renew, TrashCan } from "@/components/sodium/icon";
 import type { QueueActions, QueueRow } from "./model";
+import { useTranslate } from "@/hooks/use-lang";
 
 type Props = {
   rows: QueueRow[];
@@ -26,65 +27,66 @@ type Props = {
    engine's queue edit and the list re-renders from the engine's queue, so what shows is what will play. Moving an entry
    switches smart order off in the engine, and the ordering control above shows it. */
 export const QueueList = memo(function QueueList({ rows, smart, unqueued, locked, actions }: Props) {
+  const tr = useTranslate();
   const scroller = useRef<HTMLDivElement>(null);
   const tabStop = useScrollTabStop(scroller);
   const movable = rows.filter(r => r.state === "next" || r.state === "upcoming");
   const failed = rows.some(r => r.state === "failed");
 
-  return <section aria-label="Smart queue" className="flex min-w-0 flex-col">
+  return <section aria-label={tr("Smart queue")} className="flex min-w-0 flex-col">
     <div className="flex h-(--control) items-center gap-2 border-b border-line-faint">
-      <h3 className="type-label-sm text-text-2">Queue</h3>
-      <span className="type-code-sm text-text-3">{movable.length} up next</span>
-      {smart && <Tag size="sm" variant="outline">Smart order</Tag>}
+      <h3 className="type-label-sm text-text-2">{tr("Queue")}</h3>
+      <span className="type-code-sm text-text-3">{movable.length} {tr("up next")}</span>
+      {smart && <Tag size="sm" variant="outline">{tr("Smart order")}</Tag>}
       <div className="ms-auto flex items-center gap-1">
-        {failed && <Hint label="Try failed tracks again">
-          <Button size="icon-sm" variant="ghost" onClick={actions.retryFailed} aria-label="Try failed tracks again"><Icon icon={Renew}/></Button>
+        {failed && <Hint label={tr("Try failed tracks again")}>
+          <Button size="icon-sm" variant="ghost" onClick={actions.retryFailed} aria-label={tr("Try failed tracks again")}><Icon icon={Renew}/></Button>
         </Hint>}
-        <Hint label={unqueued.length ? `Add ${unqueued.length} library ${unqueued.length === 1 ? "track" : "tracks"} to the queue` : "Every library track is queued"}>
-          <Button size="icon-sm" variant="ghost" disabled={!unqueued.length} onClick={() => actions.add(unqueued, "end")} aria-label="Queue the library"><Icon icon={Add}/></Button>
+        <Hint label={unqueued.length ? tr("Add {0} library {1} to the queue", { 0: unqueued.length, 1: tr(unqueued.length === 1 ? "track" : "tracks") }) : tr("Every library track is queued")}>
+          <Button size="icon-sm" variant="ghost" disabled={!unqueued.length} onClick={() => actions.add(unqueued, "end")} aria-label={tr("Queue the library")}><Icon icon={Add}/></Button>
         </Hint>
-        <Hint label="Empty the queue, the track that plays included">
-          <Button size="icon-sm" variant="ghost" disabled={!rows.length} aria-label="Empty the queue"
+        <Hint label={tr("Empty the queue, the track that plays included")}>
+          <Button size="icon-sm" variant="ghost" disabled={!rows.length} aria-label={tr("Empty the queue")}
             onClick={() => { actions.clear(); const now = rows.find(r => r.state === "current"); if (now) actions.remove(now.item.uid); }}><Icon icon={TrashCan}/></Button>
         </Hint>
       </div>
     </div>
-    {rows.length ? <div ref={scroller} tabIndex={tabStop} aria-label="Queue entries" className="max-h-72 overflow-y-auto">
+    {rows.length ? <div ref={scroller} tabIndex={tabStop} aria-label={tr("Queue entries")} className="max-h-72 overflow-y-auto">
       <ItemGroup variant="plain">
         {rows.map(row => {
           const { item, track, state } = row;
           const at = movable.indexOf(row);
-          const title = track?.title ?? "Missing track";
-          const facts = track ? [track.artist, track.bpm ? `${track.bpm.toFixed(1)} bpm` : null, track.camelot ?? null].filter(Boolean).join(" · ") : "Removed from the library";
+          const title = track?.title ?? tr("Missing track");
+          const facts = track ? [track.artist, track.bpm ? `${track.bpm.toFixed(1)} bpm` : null, track.camelot ?? null].filter(Boolean).join(" · ") : tr("Removed from the library");
           return <Item key={item.uid} size="sm" selected={state === "current"} aria-current={state === "current" ? "true" : undefined}>
             <ItemContent>
               <ItemTitle><span>{title}</span>
-                {state === "current" && <Tag size="sm" variant="neutral">Now</Tag>}
-                {state === "next" && <Tag size="sm" variant="outline">Next</Tag>}
-                {state === "failed" && <Status size="sm" status="fail">Failed</Status>}
+                {state === "current" && <Tag size="sm" variant="neutral">{tr("Now")}</Tag>}
+                {state === "next" && <Tag size="sm" variant="outline">{tr("Next")}</Tag>}
+                {state === "failed" && <Status size="sm" status="fail">{tr("Failed")}</Status>}
               </ItemTitle>
               <ItemDescription>{state === "failed" && item.reason ? item.reason : facts}</ItemDescription>
             </ItemContent>
             {track && <ItemMeta>{formatTime(track.duration)}</ItemMeta>}
             {(state === "next" || state === "upcoming") && <ItemActions>
-              <Hint label={smart ? "Move up, switching to original order" : "Move up"}>
+              <Hint label={smart ? tr("Move up, switching to original order") : tr("Move up")}>
                 <Button size="icon-sm" variant="ghost" disabled={at <= 0 || (locked && state === "next")} onClick={() => actions.move(item.uid, -1)} aria-label={`Move ${title} up`}><Icon icon={ArrowUp}/></Button>
               </Hint>
-              <Hint label={smart ? "Move down, switching to original order" : "Move down"}>
+              <Hint label={smart ? tr("Move down, switching to original order") : tr("Move down")}>
                 <Button size="icon-sm" variant="ghost" disabled={at < 0 || at >= movable.length - 1 || (locked && state === "next")} onClick={() => actions.move(item.uid, 1)} aria-label={`Move ${title} down`}><Icon icon={ArrowDown}/></Button>
               </Hint>
-              {state === "upcoming" && actions.jumpTo && <Hint label="Mix into this track now">
+              {state === "upcoming" && actions.jumpTo && <Hint label={tr("Mix into this track now")}>
                 <Button size="icon-sm" variant="ghost" disabled={locked} onClick={() => actions.jumpTo?.(item.uid)} aria-label={`Mix into ${title} now`}><Icon icon={Play}/></Button>
               </Hint>}
-              {state === "upcoming" && <Hint label="Play next">
+              {state === "upcoming" && <Hint label={tr("Play next")}>
                 <Button size="icon-sm" variant="ghost" disabled={locked} onClick={() => actions.playNext(item.uid)} aria-label={`Play ${title} next`}><Icon icon={Next}/></Button>
               </Hint>}
-              <Hint label="Remove from the queue">
+              <Hint label={tr("Remove from the queue")}>
                 <Button size="icon-sm" variant="ghost" disabled={locked && state === "next"} onClick={() => actions.remove(item.uid)} aria-label={`Remove ${title} from the queue`}><Icon icon={Close}/></Button>
               </Hint>
             </ItemActions>}
             {state === "failed" && <ItemActions>
-              <Hint label="Remove from the queue">
+              <Hint label={tr("Remove from the queue")}>
                 <Button size="icon-sm" variant="ghost" onClick={() => actions.remove(item.uid)} aria-label={`Remove ${title} from the queue`}><Icon icon={Close}/></Button>
               </Hint>
             </ItemActions>}
@@ -93,8 +95,8 @@ export const QueueList = memo(function QueueList({ rows, smart, unqueued, locked
       </ItemGroup>
     </div> : <Empty variant="plain" size="sm" reason="empty">
       <EmptyHeader>
-        <EmptyTitle>Queue is empty</EmptyTitle>
-        <EmptyDescription>Add the library or single tracks from the library table. AutoMix plays them in order.</EmptyDescription>
+        <EmptyTitle>{tr("Queue is empty")}</EmptyTitle>
+        <EmptyDescription>{tr("Add the library or single tracks from the library table. AutoMix plays them in order.")}</EmptyDescription>
       </EmptyHeader>
     </Empty>}
   </section>;

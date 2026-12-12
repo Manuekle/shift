@@ -21,6 +21,7 @@ import {
   HARMONY_SHORT, PHASE, confidenceWord, formatGap, pairView, phaseOf, queueRows,
   type AutoControls, type AutoView, type DeckLite, type QueueActions, type ScoreView, type SmartStyle,
 } from "./model";
+import { useTranslate } from "@/hooks/use-lang";
 
 export type AutoMixPanelProps = {
   auto: AutoView;
@@ -51,6 +52,7 @@ const pct = (v: number | null | undefined) => v === null || v === undefined ? "-
    planner's rating only; it is memoized on them, so the ten-times-a-second deck clock does not re-render it, and the
    countdown and the progress line are the only parts that move during playback. */
 export const AutoMixPanel = memo(function AutoMixPanel(p: AutoMixPanelProps) {
+  const tr = useTranslate();
   const { auto, controls, queue, decks, live, transition, score } = p;
   const byId = useMemo(() => new Map(p.tracks.map(t => [t.id, t])), [p.tracks]);
   const plan = transition?.plan ?? auto.plan;
@@ -64,7 +66,7 @@ export const AutoMixPanel = memo(function AutoMixPanel(p: AutoMixPanelProps) {
   const phase = phaseOf(auto);
   // "analyzing" with nothing to analyze is AutoMix waiting at the end of the queue, not working: say that.
   const waiting = phase === "analyzing" && !auto.nextTrackId && !transition;
-  const shown = waiting ? { status: "idle" as const, label: "Queue ended" } : PHASE[phase];
+  const shown = waiting ? { status: "idle" as const, label: tr("Queue ended") } : PHASE[phase];
   const mixing = !!transition;
   const fromDeck = pair.from?.deck ?? null;
   const anyPlaying = decks.A.playing || decks.B.playing;
@@ -75,56 +77,56 @@ export const AutoMixPanel = memo(function AutoMixPanel(p: AutoMixPanelProps) {
   const value = score?.score ?? plan?.score ?? null;
   const detail = auto.error ?? auto.detail;
 
-  return <Frame aria-label="AutoMix" id="automix">
+  return <Frame aria-label={tr("AutoMix")} id="automix">
     <FrameHeader>
-      <FrameTitle>AutoMix</FrameTitle>
+      <FrameTitle>{tr("AutoMix")}</FrameTitle>
       <FrameStatus><Status size="sm" status={shown.status} live><TextSwap>{shown.label}</TextSwap></Status></FrameStatus>
       <FrameActions>
-        {!anyPlaying && <Hint label={canStart ? "Turn AutoMix on and play the queue from its next track" : "Add tracks to the queue first"}>
-          <Button size="sm" disabled={!canStart} onClick={controls.start}><Icon icon={Play}/>Play queue</Button>
+        {!anyPlaying && <Hint label={canStart ? tr("Turn AutoMix on and play the queue from its next track") : tr("Add tracks to the queue first")}>
+          <Button size="sm" disabled={!canStart} onClick={controls.start}><Icon icon={Play}/>{tr("Play queue")}</Button>
         </Hint>}
-        <Hint label={auto.phase === "paused" ? "Resume AutoMix" : "Pause AutoMix: the decks keep playing, no mix starts"}>
+        <Hint label={auto.phase === "paused" ? tr("Resume AutoMix") : tr("Pause AutoMix: the decks keep playing, no mix starts")}>
           <Button size="icon-sm" variant="ghost" disabled={!auto.enabled || auto.pausing} aria-pressed={auto.phase === "paused"}
-            onClick={auto.phase === "paused" ? controls.resume : controls.pause} aria-label={auto.phase === "paused" ? "Resume AutoMix" : "Pause AutoMix"}>
+            onClick={auto.phase === "paused" ? controls.resume : controls.pause} aria-label={auto.phase === "paused" ? tr("Resume AutoMix") : tr("Pause AutoMix")}>
             <IconSwap active={auto.phase !== "paused"} from={Play} to={Pause}/>
           </Button>
         </Hint>
-        <Hint label="Skip the next track">
+        <Hint label={tr("Skip the next track")}>
           <Button size="icon-sm" variant="ghost" disabled={!auto.enabled || mixing || auto.skipPending || !auto.nextTrackId}
-            onClick={controls.skip} aria-label="Skip the next track"><Icon icon={Next}/></Button>
+            onClick={controls.skip} aria-label={tr("Skip the next track")}><Icon icon={Next}/></Button>
         </Hint>
       </FrameActions>
     </FrameHeader>
 
     <FrameBody padding="none">
-      <StatusStrip variant="plain" label="Next transition">
+      <StatusStrip variant="plain" label={tr("Next transition")}>
         <StatusStripCell>
-          <StatusStripLabel>Now</StatusStripLabel>
+          <StatusStripLabel>{tr("Now")}</StatusStripLabel>
           <StatusStripValue className="min-w-0"><span className="truncate" title={pair.from?.track.title}>{pair.from?.track.title ?? "-"}</span><StatusStripUnit>{deckWord(fromDeck)}</StatusStripUnit></StatusStripValue>
         </StatusStripCell>
         <StatusStripCell>
-          <StatusStripLabel>Next</StatusStripLabel>
+          <StatusStripLabel>{tr("Next")}</StatusStripLabel>
           <StatusStripValue className="min-w-0"><span className="truncate" title={pair.to?.track.title}>{pair.to?.track.title ?? "-"}</span>
-            <StatusStripUnit>{pair.to?.deck ? deckWord(pair.to.deck) : auto.nextSource === "queue" ? "Queued" : ""}</StatusStripUnit></StatusStripValue>
+            <StatusStripUnit>{pair.to?.deck ? deckWord(pair.to.deck) : auto.nextSource === "queue" ? tr("Queued") : ""}</StatusStripUnit></StatusStripValue>
         </StatusStripCell>
         <StatusStripCell>
-          <StatusStripLabel>Tempo</StatusStripLabel>
+          <StatusStripLabel>{tr("Tempo")}</StatusStripLabel>
           <StatusStripValue>{pair.from?.bpm ? pair.from.bpm.toFixed(1) : "-"} / {pair.to?.bpm ? pair.to.bpm.toFixed(1) : "-"}<StatusStripUnit>{formatGap(pair.gap)}</StatusStripUnit></StatusStripValue>
         </StatusStripCell>
         <StatusStripCell>
-          <StatusStripLabel>Key</StatusStripLabel>
+          <StatusStripLabel>{tr("Key")}</StatusStripLabel>
           <StatusStripValue>{pair.from?.track.camelot ?? "-"} / {pair.to?.track.camelot ?? "-"}<StatusStripUnit>{pair.from && pair.to ? HARMONY_SHORT[pair.relation] : ""}</StatusStripUnit></StatusStripValue>
         </StatusStripCell>
         <StatusStripCell>
-          <StatusStripLabel>Transition</StatusStripLabel>
+          <StatusStripLabel>{tr("Transition")}</StatusStripLabel>
           <StatusStripValue className="min-w-0"><span className="truncate" title={pair.type ?? undefined}>{pair.type ?? "-"}</span></StatusStripValue>
         </StatusStripCell>
         <StatusStripCell>
-          <StatusStripLabel>Length</StatusStripLabel>
-          <StatusStripValue>{pair.beats ?? "-"}<StatusStripUnit>{pair.beats ? `beats · ${pair.seconds?.toFixed(1)} s` : ""}</StatusStripUnit></StatusStripValue>
+          <StatusStripLabel>{tr("Length")}</StatusStripLabel>
+          <StatusStripValue>{pair.beats ?? "-"}<StatusStripUnit>{pair.beats ? tr("beats · {0} s", { 0: pair.seconds?.toFixed(1) }) : ""}</StatusStripUnit></StatusStripValue>
         </StatusStripCell>
         <StatusStripCell>
-          <StatusStripLabel>{mixing ? "Mixing" : "Mix in"}</StatusStripLabel>
+          <StatusStripLabel>{mixing ? tr("Mixing") : tr("Mix in")}</StatusStripLabel>
           <StatusStripValue>{mixing ? pct(transition.progress)
             : <Countdown mediaTime={p.mediaTime} deck={fromDeck} outAt={auto.enabled ? plan?.outAt ?? null : null} rate={fromDeck ? decks[fromDeck].rate : 1} playing={fromDeck ? decks[fromDeck].playing : false}/>}
           </StatusStripValue>
@@ -135,28 +137,28 @@ export const AutoMixPanel = memo(function AutoMixPanel(p: AutoMixPanelProps) {
     <FrameBody>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-2">
-          <Meter value={value ?? 0} min={0} max={100} warnAt={null} failAt={null} size="sm" aria-valuetext={value === null ? "No score" : `${Math.round(value)} of 100`}>
-            <MeterLabel>Compatibility score</MeterLabel>
+          <Meter value={value ?? 0} min={0} max={100} warnAt={null} failAt={null} size="sm" aria-valuetext={value === null ? tr("No score") : `${Math.round(value)} of 100`}>
+            <MeterLabel>{tr("Compatibility score")}</MeterLabel>
             <MeterValue>{() => value === null ? "-" : `${Math.round(value)} / 100`}</MeterValue>
           </Meter>
-          <ul className="flex flex-col" aria-label="Score by criterion">
+          <ul className="flex flex-col" aria-label={tr("Score by criterion")}>
             {(["harmony", "tempo", "energy"] as const).map(key => {
               const c = score?.criteria[key];
               return <li key={key} className="rule-row flex items-baseline gap-2 py-1">
-                <span className="w-16 shrink-0 type-label-sm text-text-2">{key === "harmony" ? "Key" : key === "tempo" ? "Tempo" : "Energy"}</span>
-                <span className="w-14 shrink-0 type-code-sm">{c?.status === "ok" ? pct(c.value) : c?.status === "missing" ? "No data" : "-"}</span>
+                <span className="w-16 shrink-0 type-label-sm text-text-2">{key === "harmony" ? tr("Key") : key === "tempo" ? tr("Tempo") : tr("Energy")}</span>
+                <span className="w-14 shrink-0 type-code-sm">{c?.status === "ok" ? pct(c.value) : c?.status === "missing" ? tr("No data") : "-"}</span>
                 <span className="min-w-0 flex-1 type-caption text-text-2">{c?.note ?? ""}</span>
               </li>;
             })}
           </ul>
-          <p className="type-caption text-text-2">{score ? `${confidenceWord(score.confidence)} confidence in the analysis behind this score (${pct(score.confidence)}).` : plan ? "The planner has not rated this plan." : "Load the next track to see how it mixes."}</p>
+          <p className="type-caption text-text-2">{score ? tr("{0} confidence in the analysis behind this score ({1}).", { 0: confidenceWord(score.confidence), 1: pct(score.confidence) }) : plan ? tr("The planner has not rated this plan.") : tr("Load the next track to see how it mixes.")}</p>
           {p.fallback && <p className="type-caption text-warn-text">{p.fallback}</p>}
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           {plan ? <MixCurves plan={plan} from={fromDeck} to={pair.to?.deck ?? null} progress={mixing ? transition.progress : null}/>
-            : <p className="type-body-sm text-text-2">No transition planned yet. AutoMix plans one when a track plays and the next one is ready.</p>}
+            : <p className="type-body-sm text-text-2">{tr("No transition planned yet. AutoMix plans one when a track plays and the next one is ready.")}</p>}
           {mixing && <Progress value={Math.round(transition.progress * 100)} max={100} size="sm">
-            <ProgressLabel>{deckWord(transition.from)} into {deckWord(transition.to).toLowerCase()}</ProgressLabel>
+            <ProgressLabel>{tr(deckWord(transition.from))} {tr("into")} {tr(deckWord(transition.to))}</ProgressLabel>
             <ProgressValue>{(_, v) => `${v}%`}</ProgressValue>
           </Progress>}
         </div>
@@ -171,10 +173,10 @@ export const AutoMixPanel = memo(function AutoMixPanel(p: AutoMixPanelProps) {
     </FrameBody>
 
     <FrameFooter>
-      <FrameMeta className="whitespace-normal" aria-live="polite"><TextSwap>{detail || (auto.enabled ? (anyPlaying ? "AutoMix follows the queue." : "AutoMix is on: press Play queue, or play a deck, and it mixes each track at its out point.")
-        : "Play queue starts the set. Or turn AutoMix on while you play a deck, and it mixes the queue in at each out point.")}</TextSwap></FrameMeta>
+      <FrameMeta className="whitespace-normal" aria-live="polite"><TextSwap>{detail || (auto.enabled ? (anyPlaying ? tr("AutoMix follows the queue.") : tr("AutoMix is on: press Play queue, or play a deck, and it mixes each track at its out point."))
+        : tr("Play queue starts the set. Or turn AutoMix on while you play a deck, and it mixes the queue in at each out point."))}</TextSwap></FrameMeta>
       <Field orientation="horizontal" className="w-auto gap-2">
-        <FieldLabel>AutoMix</FieldLabel>
+        <FieldLabel>{tr("AutoMix")}</FieldLabel>
         <Switch checked={auto.enabled} onCheckedChange={toggle}/>
       </Field>
     </FrameFooter>

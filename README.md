@@ -12,7 +12,8 @@
 <p align="center">
   <a href="https://manuekle.github.io/shift/"><strong>Website</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#features">Features</a>
+  <a href="#features">Features</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
