@@ -7,6 +7,7 @@ import { spanOn } from "@/lib/transition";
 import type { SetEntry } from "@/hooks/use-dj";
 import { useDeckPosition, type DeckPositions } from "@/hooks/use-deck-position";
 import { Button } from "@/components/sodium/ui/button";
+import { useTranslate } from "@/hooks/use-lang";
 
 /** Where one track sits on the set's clock, in seconds from the start of the track playing now. */
 export type Segment = {
@@ -62,6 +63,7 @@ type Props = {
    follows the live deck every frame, and each transition says how long until it starts. Click a transition (or a
    track, for the one that takes it out) to open it in the editor below. */
 export function SetTimeline({ entries, liveDeck, rate, playing, mediaTime, positions, progress, selected, onSelect, armed, notice }: Props) {
+  const tr = useTranslate();
   const position = useDeckPosition(positions, liveDeck, 0.5);
   const segments = useMemo(() => layoutSet(entries), [entries]);
   const total = segments.length ? segments[segments.length - 1].end : 0;
@@ -102,8 +104,8 @@ export function SetTimeline({ entries, liveDeck, rate, playing, mediaTime, posit
 
   return <div className="flex flex-col gap-1.5">
     <div className="flex items-baseline gap-3">
-      <span className="type-label-sm text-text-2">Set</span>
-      <span className="type-caption text-text-2">{entries.length} {entries.length === 1 ? "track" : "tracks"} · {formatTime(Math.max(0, remaining) / (rate || 1))} left{playing ? "" : " · paused"}</span>
+      <span className="type-label-sm text-text-2">{tr("Set")}</span>
+      <span className="type-caption text-text-2">{entries.length} {tr(entries.length === 1 ? "track" : "tracks")} · {formatTime(Math.max(0, remaining) / (rate || 1))} {tr("left")}{playing ? "" : " · paused"}</span>
       {notice && <span className="ms-auto flex items-center gap-2" role="status">
         <span className="type-caption text-warn-text">{notice.text}</span>
         {notice.action && <Button size="sm" variant="secondary" onClick={notice.action.run}>{notice.action.label}</Button>}
@@ -130,7 +132,7 @@ export function SetTimeline({ entries, liveDeck, rate, playing, mediaTime, posit
             </svg>}
             <div className="relative flex h-full flex-col justify-center px-2">
               <span className="truncate type-body-sm text-text-1">{entry.track.title}</span>
-              <span className="truncate type-micro text-text-2">{isNow ? "Now" : isNext ? "Next" : `#${i + 1}`} · {entry.track.bpm ? `${entry.track.bpm.toFixed(0)} bpm` : "no tempo"}{entry.track.camelot ? ` · ${entry.track.camelot}` : ""}{entry.track.stems ? " · stems" : ""}</span>
+              <span className="truncate type-micro text-text-2">{isNow ? tr("Now") : isNext ? tr("Next") : `#${i + 1}`} · {entry.track.bpm ? `${entry.track.bpm.toFixed(0)} bpm` : "no tempo"}{entry.track.camelot ? ` · ${entry.track.camelot}` : ""}{entry.track.stems ? " · stems" : ""}</span>
             </div>
           </div>;
         })}
@@ -148,7 +150,7 @@ export function SetTimeline({ entries, liveDeck, rate, playing, mediaTime, posit
             style={{ "--l": pct(seg.outStart), "--w": pct(seg.end - seg.outStart) } as React.CSSProperties}
             onClick={() => onSelect(i)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(i); } }}>
             <span className={cn("absolute bottom-0.5 left-1 whitespace-nowrap type-micro", selected === i ? "text-accent-text" : "text-text-2")}>
-              {running ? `Mixing ${Math.round((progress ?? 0) * 100)}%` : armed ? countdown(due) : due > 0 ? `manual · ${formatTime(due)}` : "manual"}
+              {running ? tr("Mixing {0}%", { 0: Math.round((progress ?? 0) * 100) }) : armed ? (due <= 0 ? tr("now") : tr("in {0}", { 0: formatTime(due) })) : due > 0 ? tr("manual · {0}", { 0: formatTime(due) }) : tr("manual")}
             </span>
           </div>;
         })}

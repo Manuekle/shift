@@ -20,6 +20,7 @@ import { useAutoMixPanelProps } from "@/components/automix/use-panel-props";
 import { TrackEditor } from "@/components/track-editor";
 import { Recordings, TrackLibrary } from "@/components/library";
 import { Hint } from "@/components/hint";
+import { Pick } from "@/components/pick";
 import { SHORTCUT_GROUPS, useShortcuts } from "@/hooks/use-shortcuts";
 import { useInputModality } from "@/hooks/use-input-modality";
 import { Button } from "@/components/sodium/ui/button";
@@ -33,8 +34,11 @@ import { TooltipProvider } from "@/components/sodium/ui/tooltip";
 import { AppMark } from "@/components/app-mark";
 import { Digits, IconSwap, TextSwap, usePresence } from "@/components/motion";
 import { CloudUpload, Icon, Keyboard, Record, Settings, Stop } from "@/components/sodium/icon";
+import { useLang, useTranslate } from "@/hooks/use-lang";
 
 export function DJApp() {
+  const tr = useTranslate();
+  const { lang, setLang } = useLang();
   const fileInput = useRef<HTMLInputElement>(null);
   const dropLayer = useRef<HTMLDivElement>(null);
   const dj = useDJ(fileInput);
@@ -92,11 +96,11 @@ export function DJApp() {
     onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); setDragging(false); void dj.importFiles(Array.from(e.dataTransfer.files)); } }}
     onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}>
     <div className="sr-only" aria-hidden>
-      <Input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple tabIndex={-1} aria-label="Audio files"
+      <Input ref={fileInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple tabIndex={-1} aria-label={tr("Audio files")}
         onChange={e => { void dj.importFiles(Array.from(e.currentTarget.files || [])); e.currentTarget.value = ""; }}/>
     </div>
 
-    <a href="#controller" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-(--z-overlay) focus:bg-panel focus:p-2 type-label">Skip to the controller</a>
+    <a href="#controller" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-(--z-overlay) focus:bg-panel focus:p-2 type-label">{tr("Skip to the controller")}</a>
 
     {/* One ruled row of cells: the mark and name, the search, where the session stands, then its actions. It scrolls
         with the page and sits inset like the cards below. Below lg the search drops to its own row. */}
@@ -104,41 +108,41 @@ export function DJApp() {
     <header className="flex flex-wrap items-stretch border border-line bg-panel lg:h-12 lg:flex-nowrap">
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-e border-line ps-4 pe-5">
         <AppMark className="size-5 text-accent-text"/>
-        <h1 className="type-heading-sm">Shift</h1>
+        <h1 className="type-heading-sm">{tr("Shift")}</h1>
       </div>
       <ProjectBar projects={projects}/>
       <div className="order-last flex w-full items-center border-t border-line px-3 py-2 lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:border-t-0 lg:py-0">
-        <Input mode="search" value={search} onValueChange={setSearch} placeholder="Search the library" aria-label="Search the library" shortcut="/" className="lg:max-w-md"/>
+        <Input mode="search" value={search} onValueChange={setSearch} placeholder={tr("Search the library")} aria-label={tr("Search the library")} shortcut="/" className="lg:max-w-md"/>
       </div>
       <div className="ms-auto flex h-12 shrink-0 items-center gap-3 border-s border-line px-4 lg:ms-0">
-        <Status size="sm" status={dj.recording || live ? "running" : "idle"}><TextSwap>{dj.recording ? "Recording" : live ? "Live" : "Ready"}</TextSwap></Status>
+        <Status size="sm" status={dj.recording || live ? "running" : "idle"}><TextSwap>{dj.recording ? tr("Recording") : live ? tr("Live") : tr("Ready")}</TextSwap></Status>
         {dj.recording && <Digits value={formatTime(dj.recordSeconds)} className="type-code-sm text-text-1"/>}
       </div>
       <div className="flex h-12 items-center gap-2 border-s border-line px-3">
-        <Hint label={dj.recording ? "Stop and save the recording" : "Record the master output"}>
+        <Hint label={dj.recording ? tr("Stop and save the recording") : tr("Record the master output")}>
           <Button variant={dj.recording ? "destructive" : "secondary"} size="sm" onClick={dj.toggleRecord} aria-pressed={dj.recording}
-            aria-label={dj.recording ? "Stop recording" : "Record mix"}>
+            aria-label={dj.recording ? tr("Stop recording") : tr("Record mix")}>
             <IconSwap active={dj.recording} from={Record} to={Stop}/>
-            <span className="hidden sm:inline"><TextSwap>{dj.recording ? "Stop" : "Record"}</TextSwap></span>
+            <span className="hidden sm:inline"><TextSwap>{dj.recording ? tr("Stop") : tr("Record")}</TextSwap></span>
           </Button>
         </Hint>
-        <Hint label="Play any track as a rhythm game">
-          <Link href="/play" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">Rhythm</Link>
+        <Hint label={tr("Play any track as a rhythm game")}>
+          <Link href="/play" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">{tr("Rhythm")}</Link>
         </Hint>
-        <Hint label="See each track's stems on their own lanes">
-          <Link href="/stems" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">Stems</Link>
+        <Hint label={tr("See each track's stems on their own lanes")}>
+          <Link href="/stems" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">{tr("Stems")}</Link>
         </Hint>
-        <Hint label="Sing along: lyrics with timing, from Whisper">
-          <Link href="/lyrics" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">Karaoke</Link>
+        <Hint label={tr("Sing along: lyrics with timing, from Whisper")}>
+          <Link href="/lyrics" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">{tr("Karaoke")}</Link>
         </Hint>
-        <Hint label="Record your voice over stems, with autotune">
-          <Link href="/studio" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">Studio</Link>
+        <Hint label={tr("Record your voice over stems, with autotune")}>
+          <Link href="/studio" className="inline-flex h-(--control-sm) items-center px-2.5 type-label-sm text-text-2 hover:text-text-1">{tr("Studio")}</Link>
         </Hint>
-        <Hint label="Keyboard shortcuts" keys="?">
-          <Button variant="ghost" size="icon-sm" onClick={() => setShortcutsOpen(true)} aria-label="Keyboard shortcuts"><Icon icon={Keyboard}/></Button>
+        <Hint label={tr("Keyboard shortcuts")} keys="?">
+          <Button variant="ghost" size="icon-sm" onClick={() => setShortcutsOpen(true)} aria-label={tr("Keyboard shortcuts")}><Icon icon={Keyboard}/></Button>
         </Hint>
-        <Hint label="Settings">
-          <Button variant="ghost" size="icon-sm" onClick={() => setSettingsOpen(true)} aria-label="Open settings"><Icon icon={Settings}/></Button>
+        <Hint label={tr("Settings")}>
+          <Button variant="ghost" size="icon-sm" onClick={() => setSettingsOpen(true)} aria-label={tr("Open settings")}><Icon icon={Settings}/></Button>
         </Hint>
       </div>
     </header>
@@ -146,10 +150,10 @@ export function DJApp() {
 
     {/* What changes out of sight, said once: a deck starting or stopping, a mix, a recording. */}
     <div className="sr-only" role="status" aria-live="polite">
-      <span>{dj.decks.A.playing ? "Deck 1 playing." : dj.trackA ? "Deck 1 cued." : ""}</span>
-      <span>{dj.decks.B.playing ? "Deck 2 playing." : dj.trackB ? "Deck 2 cued." : ""}</span>
-      <span>{dj.transition ? "Mix started." : ""}</span>
-      <span>{dj.recording ? "Recording started." : ""}</span>
+      <span>{dj.decks.A.playing ? tr("Deck 1 playing.") : dj.trackA ? tr("Deck 1 cued.") : ""}</span>
+      <span>{dj.decks.B.playing ? tr("Deck 2 playing.") : dj.trackB ? tr("Deck 2 cued.") : ""}</span>
+      <span>{dj.transition ? tr("Mix started.") : ""}</span>
+      <span>{dj.recording ? tr("Recording started.") : ""}</span>
     </div>
 
     <main className="flex flex-col gap-4 p-4">
@@ -188,8 +192,8 @@ export function DJApp() {
     <div ref={dropLayer} aria-hidden={!dragging} className="pointer-events-none invisible fixed inset-0 z-(--z-overlay) grid place-items-center bg-scrim opacity-0">
       <div className={cn("t-modal overlay flex flex-col items-center gap-2 p-8", drop)}>
         <Icon icon={CloudUpload} size={32}/>
-        <p className="type-heading-sm">Drop to add tracks</p>
-        <p className="type-body-sm text-text-2">MP3, WAV, M4A or OGG</p>
+        <p className="type-heading-sm">{tr("Drop to add tracks")}</p>
+        <p className="type-body-sm text-text-2">{tr("MP3, WAV, M4A or OGG")}</p>
       </div>
     </div>
 
@@ -197,59 +201,64 @@ export function DJApp() {
 
     <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
       <DialogContent size="sm">
-        <DialogHeader><DialogTitle>Settings</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{tr("Settings")}</DialogTitle></DialogHeader>
         <DialogBody>
           <div className="flex flex-col gap-4">
-            <DialogDescription>{dj.tracks.length} tracks are stored in this browser. {projects.backup
-              ? "Projects and their tracks are also backed up to disk on the machine running this app, so they survive a cleared browser."
-              : "No disk backup is running, so the projects live in this browser only."} Nothing leaves that machine: AI transitions run on a local model through Ollama.</DialogDescription>
+            <DialogDescription>{dj.tracks.length} {tr("tracks are stored in this browser.")} {projects.backup
+              ? tr("Projects and their tracks are also backed up to disk on the machine running this app, so they survive a cleared browser.")
+              : tr("No disk backup is running, so the projects live in this browser only.")} {tr("Nothing leaves that machine: AI transitions run on a local model through Ollama.")}</DialogDescription>
             <Field>
-              <FieldLabel>Master volume</FieldLabel>
+              <FieldLabel>{tr("Master volume")}</FieldLabel>
               <Slider min={0} max={100} value={Math.round(dj.master * 100)} onValueChange={v => dj.setMaster((Array.isArray(v) ? v[0] : v) / 100)}
                 format={{ style: "unit", unit: "percent" }} showValue/>
+            </Field>
+            <Field>
+              <FieldLabel>{tr("Language")}</FieldLabel>
+              <Pick aria-label={tr("Language")} value={lang} items={[{ value: "en", label: "English" }, { value: "zh-CN", label: "中文" }]}
+                onValueChange={v => setLang(v === "zh-CN" ? "zh-CN" : "en")}/>
             </Field>
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose>Done</DialogClose>
-          <Button variant="destructive" disabled={!dj.tracks.length} onClick={() => { setSettingsOpen(false); setClearOpen(true); }}>Clear library</Button>
+          <DialogClose>{tr("Done")}</DialogClose>
+          <Button variant="destructive" disabled={!dj.tracks.length} onClick={() => { setSettingsOpen(false); setClearOpen(true); }}>{tr("Clear library")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
 
     <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
       <DialogContent size="sm">
-        <DialogHeader><DialogTitle>Import from a link</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{tr("Import from a link")}</DialogTitle></DialogHeader>
         <DialogBody>
           <form id="import-link" className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); void submitLink(); }}>
-            <DialogDescription>The machine running this app downloads the audio with yt-dlp and ffmpeg. Use only audio you have the right to copy: public domain, Creative Commons or your own.</DialogDescription>
-            <Field><FieldLabel>Link</FieldLabel>
-              <Input type="url" required placeholder="https://www.youtube.com/watch?v=…" value={link.url} onChange={e => setLink({ ...link, url: e.currentTarget.value })}/></Field>
+            <DialogDescription>{tr("The machine running this app downloads the audio with yt-dlp and ffmpeg. Use only audio you have the right to copy: public domain, Creative Commons or your own.")}</DialogDescription>
+            <Field><FieldLabel>{tr("Link")}</FieldLabel>
+              <Input type="url" required placeholder={tr("https://www.youtube.com/watch?v=…")} value={link.url} onChange={e => setLink({ ...link, url: e.currentTarget.value })}/></Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field><FieldLabel>Start (optional)</FieldLabel><Input placeholder="9:51" value={link.start} onChange={e => setLink({ ...link, start: e.currentTarget.value })}/></Field>
-              <Field><FieldLabel>End (optional)</FieldLabel><Input placeholder="14:04" value={link.end} onChange={e => setLink({ ...link, end: e.currentTarget.value })}/></Field>
+              <Field><FieldLabel>{tr("Start (optional)")}</FieldLabel><Input placeholder="9:51" value={link.start} onChange={e => setLink({ ...link, start: e.currentTarget.value })}/></Field>
+              <Field><FieldLabel>{tr("End (optional)")}</FieldLabel><Input placeholder="14:04" value={link.end} onChange={e => setLink({ ...link, end: e.currentTarget.value })}/></Field>
             </div>
           </form>
         </DialogBody>
         <DialogFooter>
-          <DialogClose>Cancel</DialogClose>
-          <Button type="submit" form="import-link" pending={dj.importing} pendingLabel="Downloading" disabled={!link.url.trim()}>Import</Button>
+          <DialogClose>{tr("Cancel")}</DialogClose>
+          <Button type="submit" form="import-link" pending={dj.importing} pendingLabel="Downloading" disabled={!link.url.trim()}>{tr("Import")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
 
     <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
       <DialogContent size="lg">
-        <DialogHeader><DialogTitle>Keyboard shortcuts</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{tr("Keyboard shortcuts")}</DialogTitle></DialogHeader>
         <DialogBody>
           <div className="flex flex-col gap-4">
-            <DialogDescription>Single keys, no modifier. They work anywhere on the page except while typing in a field.</DialogDescription>
+            <DialogDescription>{tr("Single keys, no modifier. They work anywhere on the page except while typing in a field.")}</DialogDescription>
             <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-              {SHORTCUT_GROUPS.map(group => <section key={group.title} aria-label={group.title} className="flex flex-col">
-                <h3 className="border-b border-line pb-1.5 type-label-sm text-text-2">{group.title}</h3>
+              {SHORTCUT_GROUPS.map(group => <section key={group.title} aria-label={tr(group.title)} className="flex flex-col">
+                <h3 className="border-b border-line pb-1.5 type-label-sm text-text-2">{tr(group.title)}</h3>
                 <ul>
                   {group.items.map(item => <li key={item.keys} className="rule-row flex items-center justify-between gap-3 py-1.5">
-                    <span className="type-body-sm text-text-2">{item.label}</span>
+                    <span className="type-body-sm text-text-2">{tr(item.label)}</span>
                     <Kbd keys={item.keys}/>
                   </li>)}
                 </ul>
@@ -257,22 +266,22 @@ export function DJApp() {
             </div>
           </div>
         </DialogBody>
-        <DialogFooter><DialogClose>Done</DialogClose></DialogFooter>
+        <DialogFooter><DialogClose>{tr("Done")}</DialogClose></DialogFooter>
       </DialogContent>
     </Dialog>
 
     <Dialog role="alertdialog" confirmText="library" open={clearOpen} onOpenChange={setClearOpen}>
       <DialogContent size="sm">
-        <DialogHeader><DialogTitle>Clear library</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{tr("Clear library")}</DialogTitle></DialogHeader>
         <DialogBody>
           <div className="flex flex-col gap-4">
-            <DialogDescription>Deletes all {dj.tracks.length} tracks from every project, this browser and the disk backup, and empties both decks. Projects and recordings stay.</DialogDescription>
+            <DialogDescription>{tr("Deletes all")} {dj.tracks.length} {tr("tracks from every project, this browser and the disk backup, and empties both decks. Projects and recordings stay.")}</DialogDescription>
             <DialogConfirmField/>
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose>Cancel</DialogClose>
-          <DialogAction variant="destructive" onAction={projects.clearLibrary}>Clear library</DialogAction>
+          <DialogClose>{tr("Cancel")}</DialogClose>
+          <DialogAction variant="destructive" onAction={projects.clearLibrary}>{tr("Clear library")}</DialogAction>
         </DialogFooter>
       </DialogContent>
     </Dialog>

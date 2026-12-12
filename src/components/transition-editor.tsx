@@ -28,6 +28,7 @@ import { AutoHeight, PageSwap, TextSwap } from "@/components/motion";
 import { MIX_KEY } from "@/hooks/use-shortcuts";
 import { AudioWave, ChevronLeft, ChevronRight, Close, Icon, Pause, Play, Renew, Repeat, Sparkles, Stop } from "@/components/sodium/icon";
 import { Input } from "@/components/sodium/ui/input";
+import { useTranslate } from "@/hooks/use-lang";
 
 const BARS = [1, 2, 4, 8, 16, 32];
 const BINS = 220;
@@ -168,6 +169,7 @@ type EditorProps = {
   stemsAvailable: boolean | null; splitting: Record<string, number>; onSplit: (trackId: string) => void;
 };
 function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, syncPlayheads, onChange, stemsAvailable, splitting, onSplit }: EditorProps) {
+  const tr = useTranslate();
   // A track no deck holds yet plays at its own tempo and has no playhead; its colour follows the deck it will go on.
   const fromId: DeckId = fromDeck ?? (toDeck === "A" ? "B" : "A"), toId: DeckId = toDeck ?? (fromId === "A" ? "B" : "A");
   const fromRate = fromDeck ? decks[fromDeck].rate : 1, toRate = toDeck ? decks[toDeck].rate : 1;
@@ -370,7 +372,7 @@ function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, sy
           {held ? <><span className="text-text-1">{formatTime(decks[deck].position)}</span> / </> : null}{formatTime(track.duration)}
         </span>
       </p>
-      <p className="type-body-sm text-text-2 truncate">{track.artist} · {held ? `Deck ${deck === "A" ? 1 : 2}` : "Queued"} · {track.bpm ? `${track.bpm.toFixed(1)} bpm` : "no tempo"}{track.stems ? " · stems" : ""}</p>
+      <p className="type-body-sm text-text-2 truncate">{track.artist} · {held ? `Deck ${deck === "A" ? 1 : 2}` : tr("Queued")} · {track.bpm ? `${track.bpm.toFixed(1)} bpm` : "no tempo"}{track.stems ? " · stems" : ""}</p>
     </div>
     <div className="flex items-center gap-1">
       <Button size="icon-sm" variant="ghost" disabled={locked} onClick={() => nudge(lane, -1)} aria-label={`${label} one bar earlier`}><Icon icon={ChevronLeft}/></Button>
@@ -391,33 +393,33 @@ function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, sy
 
   return <div className="flex flex-col gap-4 xl:flex-row">
     <div className="flex min-w-0 flex-1 flex-col gap-3">
-      {row(from, fromId, !!fromDeck, "Out", outAt, "out")}
+      {row(from, fromId, !!fromDeck, tr("Out"), outAt, "out")}
       <div className="flex flex-wrap items-center gap-2">
-        <Hint label={previewing ? "Stop the preview" : "Loop this transition on its own, without touching the decks. Edits are heard on the next pass."}>
+        <Hint label={previewing ? tr("Stop the preview") : tr("Loop this transition on its own, without touching the decks. Edits are heard on the next pass.")}>
           <Button size="sm" variant={previewing ? "secondary" : "primary"} aria-pressed={previewing} pending={preview.state === "loading"} pendingLabel="Rendering"
             onClick={() => previewing ? preview.stop() : void preview.play(previewInput)}>
-            <Icon icon={previewing ? Stop : Repeat}/>{previewing ? "Stop preview" : "Preview loop"}
+            <Icon icon={previewing ? Stop : Repeat}/>{previewing ? tr("Stop preview") : tr("Preview loop")}
           </Button>
         </Hint>
-        <SegmentedControl size="sm" aria-label="What dragging on the waveforms does" value={mode} disabled={locked} onValueChange={v => setMode(v as typeof mode)}>
-          <SegmentedControlItem value="points">Move points</SegmentedControlItem>
-          <SegmentedControlItem value="curve">Volume</SegmentedControlItem>
+        <SegmentedControl size="sm" aria-label={tr("What dragging on the waveforms does")} value={mode} disabled={locked} onValueChange={v => setMode(v as typeof mode)}>
+          <SegmentedControlItem value="points">{tr("Move points")}</SegmentedControlItem>
+          <SegmentedControlItem value="curve">{tr("Volume")}</SegmentedControlItem>
           {STEMS.map(stem => <SegmentedControlItem key={stem.id} value={stem.id} disabled={!stemmed}>{stem.label}</SegmentedControlItem>)}
-          <SegmentedControlItem value="pitch">Pitch</SegmentedControlItem>
-          <SegmentedControlItem value="speed">Speed</SegmentedControlItem>
+          <SegmentedControlItem value="pitch">{tr("Pitch")}</SegmentedControlItem>
+          <SegmentedControlItem value="speed">{tr("Speed")}</SegmentedControlItem>
         </SegmentedControl>
-        <span className="type-caption text-text-2">{motionMode ? MOTION_HINT[motionMode] : stemMode ? `Shape the ${STEM_LABEL[stemMode].toLowerCase()}: click its line to add a point, drag it, double-click to remove.`
-          : mode === "curve" ? "Click a curve to add a point, drag it, double-click to remove." : "Drag a waveform to move where it leaves or enters."}</span>
-        {preview.error && <span role="alert" className="type-caption text-fail-text">Preview failed: {preview.error}</span>}
-        {motionMode ? hasMotion(plan[motionMode]) && <Button size="sm" variant="ghost" className="ms-auto" disabled={locked} onClick={() => set({ [motionMode]: undefined })}>Reset {motionMode}</Button>
-          : stemMode ? moves[stemMode] !== "blend" && <Button size="sm" variant="ghost" className="ms-auto" disabled={locked} onClick={() => moveStem(stemMode, "blend")}>Reset {STEM_LABEL[stemMode].toLowerCase()}</Button>
-          : plan.volume === "custom" && <Button size="sm" variant="ghost" className="ms-auto" disabled={locked} onClick={() => set({ volume: "smooth", curve: undefined })}>Reset curve</Button>}
+        <span className="type-caption text-text-2">{motionMode ? tr(MOTION_HINT[motionMode]) : stemMode ? tr("Shape the {0}: click its line to add a point, drag it, double-click to remove.", { 0: STEM_LABEL[stemMode].toLowerCase() })
+          : mode === "curve" ? tr("Click a curve to add a point, drag it, double-click to remove.") : tr("Drag a waveform to move where it leaves or enters.")}</span>
+        {preview.error && <span role="alert" className="type-caption text-fail-text">{tr("Preview failed:")} {preview.error}</span>}
+        {motionMode ? hasMotion(plan[motionMode]) && <Button size="sm" variant="ghost" className="ms-auto" disabled={locked} onClick={() => set({ [motionMode]: undefined })}>{tr("Reset")} {motionMode}</Button>
+          : stemMode ? moves[stemMode] !== "blend" && <Button size="sm" variant="ghost" className="ms-auto" disabled={locked} onClick={() => moveStem(stemMode, "blend")}>{tr("Reset")} {STEM_LABEL[stemMode].toLowerCase()}</Button>
+          : plan.volume === "custom" && <Button size="sm" variant="ghost" className="ms-auto" disabled={locked} onClick={() => set({ volume: "smooth", curve: undefined })}>{tr("Reset curve")}</Button>}
       </div>
       <div className="flex flex-col gap-1">
-      <Ruler start={topStart} width={span} duration={from.duration} edge="top" label="Outgoing track time"/>
+      <Ruler start={topStart} width={span} duration={from.duration} edge="top" label={tr("Outgoing track time")}/>
       <div className="relative h-56 border border-line bg-well">
-        <Lane peaks={peaksTop} locked={locked || shaping} label="Outgoing track, drag to move where it leaves" onDrag={(f, d) => move("out", f, d)}/>
-        <Lane peaks={peaksBottom} locked={locked || shaping} label="Incoming track, drag to move where it enters" onDrag={(f, d) => move("in", f, d)}/>
+        <Lane peaks={peaksTop} locked={locked || shaping} label={tr("Outgoing track, drag to move where it leaves")} onDrag={(f, d) => move("out", f, d)}/>
+        <Lane peaks={peaksBottom} locked={locked || shaping} label={tr("Incoming track, drag to move where it enters")} onDrag={(f, d) => move("in", f, d)}/>
         <svg viewBox="0 0 1000 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           <rect x={x0} y={0} width={x1 - x0} height={200} fill="currentColor" fillOpacity={shaping ? 0.1 : 0.06} className="text-text-1"/>
           <line x1={x0} y1={0} x2={x0} y2={200} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" className="text-line-control"/>
@@ -454,21 +456,21 @@ function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, sy
           <span className="absolute bottom-0 left-0 bg-text-1 px-1 type-micro text-text-inverse tabular-nums"/>
         </div>
       </div>
-      <Ruler start={bottomStart} width={span * k} duration={to.duration} edge="bottom" label="Incoming track time"/>
+      <Ruler start={bottomStart} width={span * k} duration={to.duration} edge="bottom" label={tr("Incoming track time")}/>
       </div>
       {row(to, toId, !!toDeck, "In", inAt, "in")}
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 type-micro text-text-2" aria-label="Legend">
-        <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-1"/>Volume</li>
-        {plan.eq !== "none" && <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-5"/>Low band</li>}
-        {(colorOut || colorIn) && <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-3"/>Filter</li>}
-        {sends && <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-4"/>Effect send</li>}
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 type-micro text-text-2" aria-label={tr("Legend")}>
+        <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-1"/>{tr("Volume")}</li>
+        {plan.eq !== "none" && <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-5"/>{tr("Low band")}</li>}
+        {(colorOut || colorIn) && <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-3"/>{tr("Filter")}</li>}
+        {sends && <li className="flex items-center gap-1.5"><span className="h-0.5 w-3 bg-data-4"/>{tr("Effect send")}</li>}
         {(["pitch", "speed"] as const).filter(kind => motionLines.some(l => l.kind === kind)).map(kind => <li key={kind} className="flex items-center gap-1.5">
-          <span className={cn("h-0.5 w-3", MOTION_BG[kind])}/>{kind === "pitch" ? "Pitch" : "Speed"}</li>)}
+          <span className={cn("h-0.5 w-3", MOTION_BG[kind])}/>{kind === "pitch" ? tr("Pitch") : tr("Speed")}</li>)}
         {STEMS.filter((_, i) => stemLines.some(l => l.i === i)).map(stem => <li key={stem.id} className="flex items-center gap-1.5">
           <span className={cn("h-0.5 w-3", STEM_BG[STEM_INDEX[stem.id]])}/>{stem.label}</li>)}
       </ul>
       {!!plan.notes?.length && <div className="flex flex-col border-t border-line-faint pt-3">
-        <span className="type-label-sm text-text-2">{plan.by === "ai" ? "Why the AI chose this" : "Why this plan"}</span>
+        <span className="type-label-sm text-text-2">{plan.by === "ai" ? tr("Why the AI chose this") : tr("Why this plan")}</span>
         <ul className="flex flex-col">
           {plan.notes.map(note => <li key={note} className="rule-row py-1.5 type-body-sm text-text-2">{note}</li>)}
         </ul>
@@ -476,13 +478,13 @@ function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, sy
     </div>
 
     <div className="flex flex-col gap-3 xl:w-112 xl:shrink-0">
-      {group("Preset", <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preset">
+      {group(tr("Preset"), <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Preset")}>
         {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map(key => <Hint key={key} label={PRESETS[key].hint + (PRESETS[key].stems && !stemmed ? " Needs stems on both tracks." : "")}>
           <Button size="sm" variant={plan.preset === key ? "secondary" : "ghost"} aria-pressed={plan.preset === key} disabled={locked} onClick={() => applyPreset(key)}>{PRESETS[key].label}</Button>
         </Hint>)}
       </div>)}
-      {group("My presets", <div className="flex flex-col gap-2">
-        {mine.presets.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label="My presets">
+      {group(tr("My presets"), <div className="flex flex-col gap-2">
+        {mine.presets.length > 0 && <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("My presets")}>
           {mine.presets.map(p => <span key={p.id} className="flex items-center">
             <Button size="sm" variant={activeMine?.id === p.id ? "secondary" : "ghost"} aria-pressed={activeMine?.id === p.id} disabled={locked}
               onClick={() => applyMine(p.shape)}>{p.name}</Button>
@@ -491,54 +493,54 @@ function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, sy
         </div>}
         {naming !== null
           ? <form className="flex items-center gap-1.5" onSubmit={e => { e.preventDefault(); saveMine(); }}>
-              <Input size="sm" value={naming} onValueChange={setNaming} placeholder="Preset name" aria-label="Preset name" autoComplete="off" autoFocus className="flex-1"
+              <Input size="sm" value={naming} onValueChange={setNaming} placeholder={tr("Preset name")} aria-label={tr("Preset name")} autoComplete="off" autoFocus className="flex-1"
                 onKeyDown={e => { if (e.key === "Escape") setNaming(null); }}/>
-              <Button size="sm" type="submit" disabled={!naming.trim()}>Save</Button>
-              <Button size="sm" variant="ghost" type="button" onClick={() => setNaming(null)}>Cancel</Button>
+              <Button size="sm" type="submit" disabled={!naming.trim()}>{tr("Save")}</Button>
+              <Button size="sm" variant="ghost" type="button" onClick={() => setNaming(null)}>{tr("Cancel")}</Button>
             </form>
           : <Button size="sm" variant="secondary" className="self-start" disabled={!!activeMine}
               onClick={() => setNaming("")}>
-              Save as preset
+              {tr("Save as preset")}
             </Button>}
-      </div>, activeMine ? `This transition is your preset ${activeMine.name}.` : mine.presets.length ? undefined : "Shape a transition (curves, eq, effect, stems), then save it to use on any pair.")}
-      {group("Length", <SegmentedControl fill size="sm" aria-label="Transition length" value={String(plan.bars)} disabled={locked} onValueChange={v => set({ bars: Number(v) })}>
+      </div>, activeMine ? tr("This transition is your preset {0}.", { 0: activeMine.name }) : mine.presets.length ? undefined : tr("Shape a transition (curves, eq, effect, stems), then save it to use on any pair."))}
+      {group(tr("Length"), <SegmentedControl fill size="sm" aria-label={tr("Transition length")} value={String(plan.bars)} disabled={locked} onValueChange={v => set({ bars: Number(v) })}>
         {BARS.map(n => <SegmentedControlItem key={n} value={String(n)}>{n}</SegmentedControlItem>)}
-      </SegmentedControl>, `${plan.bars} ${plan.bars === 1 ? "bar" : "bars"} · ${(spanOn(from, plan.bars) / (fromRate || 1)).toFixed(1)} s`)}
-      {group("Volume curve", <Pick aria-label="Volume curve" items={VOLUME_OPTIONS} value={plan.volume} disabled={locked} onValueChange={v => chooseVolume(v as VolumeCurve)} className="w-full"/>,
-        VOLUME_OPTIONS.find(o => o.value === plan.volume)?.hint)}
-      {group("Low end", <SegmentedControl fill size="sm" aria-label="Eq" value={plan.eq} disabled={locked} onValueChange={v => set({ eq: v as TransitionEq })}>
-        {EQ_OPTIONS.map(o => <SegmentedControlItem key={o.value} value={o.value}>{o.label}</SegmentedControlItem>)}
-      </SegmentedControl>, EQ_OPTIONS.find(o => o.value === plan.eq)?.hint)}
-      {swapShown && group("Swap point", <Slider min={15} max={85} value={Math.round(swapPoint(plan) * 100)} disabled={locked} aria-label="Swap point"
-        format={{ style: "unit", unit: "percent" }} showValue onValueChange={v => set({ eqAt: first(v) / 100 })}/>, "Where the bass swaps and a cut lands, as a share of the transition.")}
-      {group("Effect", <Pick aria-label="Effect" items={EFFECT_OPTIONS} value={plan.effect} disabled={locked} onValueChange={v => set({ effect: v as TransitionEffect })} className="w-full"/>,
-        EFFECT_OPTIONS.find(o => o.value === plan.effect)?.hint)}
-      {plan.effect !== "none" && group("Intensity", <Slider min={0} max={150} value={Math.round(intensity * 100)} disabled={locked} aria-label="Effect intensity"
+      </SegmentedControl>, `${plan.bars} ${tr(plan.bars === 1 ? "bar" : "bars")} · ${(spanOn(from, plan.bars) / (fromRate || 1)).toFixed(1)} s`)}
+      {group(tr("Volume curve"), <Pick aria-label={tr("Volume curve")} items={VOLUME_OPTIONS.map(o => ({ value: o.value, label: tr(o.label) }))} value={plan.volume} disabled={locked} onValueChange={v => chooseVolume(v as VolumeCurve)} className="w-full"/>,
+        tr(VOLUME_OPTIONS.find(o => o.value === plan.volume)?.hint ?? ""))}
+      {group(tr("Low end"), <SegmentedControl fill size="sm" aria-label={tr("Eq")} value={plan.eq} disabled={locked} onValueChange={v => set({ eq: v as TransitionEq })}>
+        {EQ_OPTIONS.map(o => <SegmentedControlItem key={o.value} value={o.value}>{tr(o.label)}</SegmentedControlItem>)}
+      </SegmentedControl>, tr(EQ_OPTIONS.find(o => o.value === plan.eq)?.hint ?? ""))}
+      {swapShown && group(tr("Swap point"), <Slider min={15} max={85} value={Math.round(swapPoint(plan) * 100)} disabled={locked} aria-label={tr("Swap point")}
+        format={{ style: "unit", unit: "percent" }} showValue onValueChange={v => set({ eqAt: first(v) / 100 })}/>, tr("Where the bass swaps and a cut lands, as a share of the transition."))}
+      {group(tr("Effect"), <Pick aria-label={tr("Effect")} items={EFFECT_OPTIONS.map(o => ({ value: o.value, label: tr(o.label) }))} value={plan.effect} disabled={locked} onValueChange={v => set({ effect: v as TransitionEffect })} className="w-full"/>,
+        tr(EFFECT_OPTIONS.find(o => o.value === plan.effect)?.hint ?? ""))}
+      {plan.effect !== "none" && group(tr("Intensity"), <Slider min={0} max={150} value={Math.round(intensity * 100)} disabled={locked} aria-label={tr("Effect intensity")}
         format={{ style: "unit", unit: "percent" }} showValue onValueChange={v => set({ intensity: first(v) / 100 })}/>)}
-      {echoShown && group("Echo time", <SegmentedControl fill size="sm" aria-label="Echo time in beats" value={String(echoBeatsOf(plan))} disabled={locked}
+      {echoShown && group(tr("Echo time"), <SegmentedControl fill size="sm" aria-label={tr("Echo time in beats")} value={String(echoBeatsOf(plan))} disabled={locked}
         onValueChange={v => set({ echoBeats: Number(v) })}>
         {ECHO_BEATS.map(n => <SegmentedControlItem key={n} value={String(n)}>{beatsLabel(n)}</SegmentedControlItem>)}
-      </SegmentedControl>, beatMs ? `${beatsLabel(echoBeatsOf(plan))} beat · ${beatMs} ms at this tempo` : "Without a tempo the echo keeps its own time.")}
-      {group("Stems", <div className="flex flex-col gap-2">
-        <Pick aria-label="Stem move" items={plan.stems === "custom" ? [...STEM_OPTIONS, { value: "custom" as const, label: "Per stem" }] : STEM_OPTIONS}
+      </SegmentedControl>, beatMs ? tr("{0} beat · {1} ms at this tempo", { 0: beatsLabel(echoBeatsOf(plan)), 1: beatMs }) : tr("Without a tempo the echo keeps its own time."))}
+      {group(tr("Stems"), <div className="flex flex-col gap-2">
+        <Pick aria-label={tr("Stem move")} items={plan.stems === "custom" ? [...STEM_OPTIONS.map(o => ({ value: o.value, label: tr(o.label) })), { value: "custom" as const, label: tr("Per stem") }] : STEM_OPTIONS.map(o => ({ value: o.value, label: tr(o.label) }))}
           value={plan.stems ?? "none"} disabled={locked || !stemmed} onValueChange={v => set({ stems: v as TransitionStems, stemMoves: undefined, stemCurves: undefined })} className="w-full"/>
         {/* One row per stem: a named move shows here as the rows it comes closest to, and changing any row makes the
             move per stem. Every row on Blend is no stem move at all. */}
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5" role="group" aria-label="Move per stem">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5" role="group" aria-label={tr("Move per stem")}>
           {STEMS.map(stem => <Fragment key={stem.id}>
-            <span className="type-label-sm text-text-2">{stem.label}</span>
+            <span className="type-label-sm text-text-2">{tr(stem.label)}</span>
             <SegmentedControl fill size="sm" aria-label={`${stem.label} move`} value={moves[stem.id]} disabled={locked || !stemmed}
               onValueChange={v => moveStem(stem.id, v as StemMove)}>
-              {STEM_MOVE_OPTIONS.map(o => <SegmentedControlItem key={o.value} value={o.value}>{o.label}</SegmentedControlItem>)}
+              {STEM_MOVE_OPTIONS.map(o => <SegmentedControlItem key={o.value} value={o.value}>{tr(o.label)}</SegmentedControlItem>)}
             </SegmentedControl>
           </Fragment>)}
         </div>
       </div>,
-        !stemmed ? undefined : plan.stems === "custom" ? STEM_MOVE_HINT : `${STEM_OPTIONS.find(o => o.value === (plan.stems ?? "none"))?.hint ?? ""} ${STEM_MOVE_HINT}`.trim())}
+        !stemmed ? undefined : plan.stems === "custom" ? tr(STEM_MOVE_HINT) : `${tr(STEM_OPTIONS.find(o => o.value === (plan.stems ?? "none"))?.hint ?? "")} ${tr(STEM_MOVE_HINT)}`.trim())}
       {!stemmed && <div className="flex flex-wrap items-center gap-2">
-        <span className="type-caption text-text-2">{stemsAvailable === false ? "Stem moves need Demucs on this machine: run npm run setup:stems." : "Split both tracks into stems (Demucs) to use stem moves:"}</span>
+        <span className="type-caption text-text-2">{stemsAvailable === false ? tr("Stem moves need Demucs on this machine: run npm run setup:stems.") : tr("Split both tracks into stems (Demucs) to use stem moves:")}</span>
         {stemsAvailable !== false && missing.map(t => <Button key={t.id} size="sm" variant="secondary" pending={splitting[t.id] !== undefined}
-          pendingLabel={`${Math.round((splitting[t.id] ?? 0) * 100)}%`} disabled={!stemsAvailable || locked} onClick={() => onSplit(t.id)}>Split {t.title}</Button>)}
+          pendingLabel={`${Math.round((splitting[t.id] ?? 0) * 100)}%`} disabled={!stemsAvailable || locked} onClick={() => onSplit(t.id)}>{tr("Split")} {t.title}</Button>)}
       </div>}
     </div>
   </div>;
@@ -546,6 +548,7 @@ function Editor({ mediaTime, plan, from, to, fromDeck, toDeck, decks, locked, sy
 
 /** The transition between the live deck and the other one, edited in place. Every change applies at once. */
 export function TransitionPanel({ dj }: { dj: DJ }) {
+  const tr = useTranslate();
   const running = dj.transition;
   const entries = dj.setList;
   // Which transition of the set is open: the next one by default, and again whenever the set moves on a track.
@@ -561,21 +564,21 @@ export function TransitionPanel({ dj }: { dj: DJ }) {
   const onDecks = !!fromDeck && !!toDeck && fromDeck !== toDeck;
   const locked = !!running && sel === 0;
   const liveDeck = running ? running.from : fromDeck && sel === 0 ? fromDeck : deckOf(head ?? undefined);
-  const label = plan ? (plan.preset === "custom" ? "Custom" : PRESETS[plan.preset]?.label ?? "Custom") : "";
+  const label = plan ? (plan.preset === "custom" ? tr("Custom") : PRESETS[plan.preset]?.label ?? tr("Custom")) : "";
   // What the plan actually is and how the same criteria the planner uses rate it: the strategy, its length, and the score
   // with the confidence behind it. A running mix has no fresh evaluation, so it shows the plan's own stored numbers.
   const strategyLabel = plan?.strategy ? STRATEGY[plan.strategy].label : label;
   const { ratePlan } = dj;
   const rated = useMemo(() => locked || !plan ? null : ratePlan(plan), [locked, plan, ratePlan]);
-  const rating = rated ? `${Math.round(rated.score)}/100 · ${Math.round(rated.confidence * 100)}% confidence`
-    : plan?.score !== undefined ? `${Math.round(plan.score)}/100${plan.confidence !== undefined ? ` · ${Math.round(plan.confidence * 100)}% confidence` : ""}` : null;
+  const rating = rated ? tr("{0}/100 · {1}% confidence", { 0: Math.round(rated.score), 1: Math.round(rated.confidence * 100) })
+    : plan?.score !== undefined ? `${Math.round(plan.score)}/100${plan.confidence !== undefined ? tr(" · {0}% confidence", { 0: Math.round(plan.confidence * 100) }) : ""}` : null;
   const later = sel > 0 || (!onDecks && !locked);
-  const hint = locked ? "Stop the mix to edit it."
-    : dj.armed ? "Preview armed: the mix starts at the out point."
-    : !plan ? (dj.autoMix ? "AutoMix follows the queue: it plans the next pair as soon as one is ready." : "Load a track on a deck, add tracks to the queue, and every transition of the set shows here.")
-    : later ? `Transition ${sel + 1} of the set: ${dj.autoMix ? "AutoMix plays it as edited here when it gets there." : "it plays as edited here once AutoMix is on."}`
-    : dj.autoMix ? "AutoMix starts at the out point and keeps any edit you make here. Drag a waveform to move it."
-    : "Drag a waveform to move its point; times snap to the beat.";
+  const hint = locked ? tr("Stop the mix to edit it.")
+    : dj.armed ? tr("Preview armed: the mix starts at the out point.")
+    : !plan ? (dj.autoMix ? tr("AutoMix follows the queue: it plans the next pair as soon as one is ready.") : tr("Load a track on a deck, add tracks to the queue, and every transition of the set shows here."))
+    : later ? `Transition ${sel + 1} of the set: ${dj.autoMix ? tr("AutoMix plays it as edited here when it gets there.") : "it plays as edited here once AutoMix is on."}`
+    : dj.autoMix ? tr("AutoMix starts at the out point and keeps any edit you make here. Drag a waveform to move it.")
+    : tr("Drag a waveform to move its point; times snap to the beat.");
   const live = liveDeck ? dj.decks[liveDeck] : null;
   // The header's play is the set's own transport: it plays the queue with AutoMix mixing each track into the next, and
   // pauses whatever plays. Hearing one transition on its own is the editor's preview loop, which leaves the set alone.
@@ -583,7 +586,7 @@ export function TransitionPanel({ dj }: { dj: DJ }) {
   const queueReady = dj.auto.queue.items.some(i => i.status !== "failed");
   const resumable = !!live?.trackId;
   const canPlaySet = setPlaying || resumable || queueReady;
-  const setLabel = setPlaying ? "Pause the set" : resumable ? "Play the set: AutoMix mixes each track into the next" : "Play the queue from its next track";
+  const setLabel = setPlaying ? tr("Pause the set") : resumable ? tr("Play the set: AutoMix mixes each track into the next") : tr("Play the queue from its next track");
   const playSet = () => {
     if (setPlaying) { (["A", "B"] as const).forEach(id => { if (dj.decks[id].playing) void dj.togglePlay(id); }); return; }
     if (resumable && liveDeck) { if (!dj.autoMix) dj.setAutoMix(true); void dj.togglePlay(liveDeck); return; }
@@ -593,38 +596,38 @@ export function TransitionPanel({ dj }: { dj: DJ }) {
   const queue = dj.auto.queue;
   const bothPlaying = dj.decks.A.playing && dj.decks.B.playing && !running;
   const notice = running || !entries.length ? null
-    : !dj.autoMix ? (transitions ? { text: "AutoMix is off: transitions wait for Mix now.", action: { label: "Turn on AutoMix", run: () => dj.setAutoMix(true) } } : null)
-    : bothPlaying ? { text: "Both decks are playing by hand: AutoMix waits until one stops." }
+    : !dj.autoMix ? (transitions ? { text: tr("AutoMix is off: transitions wait for Mix now."), action: { label: tr("Turn on AutoMix"), run: () => dj.setAutoMix(true) } } : null)
+    : bothPlaying ? { text: tr("Both decks are playing by hand: AutoMix waits until one stops.") }
     : !transitions ? (queue.items.length > 1 && !queue.loop
-      ? { text: "End of the queue: no transition after this track.", action: { label: "Loop the queue", run: () => dj.queue.setLoop(true) } }
-      : { text: "Nothing queued after this track: add tracks to the queue to keep mixing." })
+      ? { text: tr("End of the queue: no transition after this track."), action: { label: tr("Loop the queue"), run: () => dj.queue.setLoop(true) } }
+      : { text: tr("Nothing queued after this track: add tracks to the queue to keep mixing.") })
     : null;
 
-  return <Frame aria-label="Transition" id="transition">
+  return <Frame aria-label={tr("Transition")} id="transition">
     {/* Title, state and meta share a row only where the 740px of actions and meta fit beside them; below that the meta
         drops to its own row and the actions wrap, so the header never pushes the page wider than the screen. */}
     <FrameHeader className="flex-wrap gap-y-1 py-1.5 lg:flex-nowrap lg:py-0">
-      <FrameTitle>Transition{transitions > 1 ? ` ${sel + 1}/${transitions}` : ""}</FrameTitle>
+      <FrameTitle>{tr("Transition")}{transitions > 1 ? ` ${sel + 1}/${transitions}` : ""}</FrameTitle>
       <FrameStatus>
-        {locked ? <Status size="sm" status="running">Mixing {Math.round(running.progress * 100)}%</Status>
-          : dj.armed && sel === 0 ? <Status size="sm" status="queued">Armed</Status>
-          : plan?.by === "ai" ? <Tag size="sm" variant="outline">AI</Tag>
-          : plan?.preset === "custom" ? <Tag size="sm" variant="outline">Custom</Tag> : null}
+        {locked ? <Status size="sm" status="running">{tr("Mixing")} {Math.round(running.progress * 100)}%</Status>
+          : dj.armed && sel === 0 ? <Status size="sm" status="queued">{tr("Armed")}</Status>
+          : plan?.by === "ai" ? <Tag size="sm" variant="outline">{tr("AI")}</Tag>
+          : plan?.preset === "custom" ? <Tag size="sm" variant="outline">{tr("Custom")}</Tag> : null}
       </FrameStatus>
       {plan && from && <FrameValue meta className="order-last basis-full whitespace-normal lg:order-none lg:basis-auto lg:whitespace-nowrap">{strategyLabel} · {plan.bars} {plan.bars === 1 ? "bar" : "bars"} · {(spanOn(from, plan.bars) / ((fromDeck && dj.decks[fromDeck].rate) || 1)).toFixed(1)} s{rating ? ` · ${rating}` : ""}</FrameValue>}
       <FrameActions className="max-w-full flex-wrap justify-end">
         <Hint label={setLabel}>
           <Button size="icon-sm" variant="ghost" disabled={!canPlaySet} onClick={playSet} aria-label={setLabel}><Icon icon={setPlaying ? Pause : Play}/></Button>
         </Hint>
-        <Hint label={dj.aiAvailable === false ? "AI transitions need Ollama running on this machine with the model pulled" : "Plan this transition with the local AI model"}>
+        <Hint label={dj.aiAvailable === false ? tr("AI transitions need Ollama running on this machine with the model pulled") : tr("Plan this transition with the local AI model")}>
           <Button size="sm" variant="secondary" disabled={!plan || locked || !dj.aiAvailable || !from?.bpm || !to?.bpm}
-            pending={!!dj.planning} pendingLabel="Planning" onClick={() => from && to && void dj.aiPlan({ fromId: from.id, toId: to.id })}><Icon icon={Sparkles}/>AI plan</Button>
+            pending={!!dj.planning} pendingLabel="Planning" onClick={() => from && to && void dj.aiPlan({ fromId: from.id, toId: to.id })}><Icon icon={Sparkles}/>{tr("AI plan")}</Button>
         </Hint>
-        <Hint label={dj.smartStyle.template ? "AutoMix uses your saved transition shape. Click to replace it with this one." : "Use this transition's shape (curves, eq, effect, stems) for every AutoMix transition"}>
-          <Button size="sm" variant="ghost" disabled={!plan} onClick={() => plan && dj.saveAsTemplate(plan)}>Use in AutoMix</Button>
+        <Hint label={dj.smartStyle.template ? tr("AutoMix uses your saved transition shape. Click to replace it with this one.") : tr("Use this transition's shape (curves, eq, effect, stems) for every AutoMix transition")}>
+          <Button size="sm" variant="ghost" disabled={!plan} onClick={() => plan && dj.saveAsTemplate(plan)}>{tr("Use in AutoMix")}</Button>
         </Hint>
-        <Hint label="Reset points and curves to auto">
-          <Button size="icon-sm" variant="ghost" disabled={!from || !to || locked} onClick={() => from && to && dj.resetPlan(from.id, to.id)} aria-label="Reset points and curves to auto"><Icon icon={Renew}/></Button>
+        <Hint label={tr("Reset points and curves to auto")}>
+          <Button size="icon-sm" variant="ghost" disabled={!from || !to || locked} onClick={() => from && to && dj.resetPlan(from.id, to.id)} aria-label={tr("Reset points and curves to auto")}><Icon icon={Renew}/></Button>
         </Hint>
       </FrameActions>
     </FrameHeader>
@@ -643,12 +646,12 @@ export function TransitionPanel({ dj }: { dj: DJ }) {
       : <FrameBody padding="none">
           <Empty variant="plain" size="sm" reason="empty" className="flex-row items-center">
             <EmptyIcon icon={AudioWave}/>
-            <EmptyHeader><EmptyTitle>No transition yet</EmptyTitle><EmptyDescription>Load a track and queue what follows, or load both decks, to plan how each one mixes into the next.</EmptyDescription></EmptyHeader>
+            <EmptyHeader><EmptyTitle>{tr("No transition yet")}</EmptyTitle><EmptyDescription>{tr("Load a track and queue what follows, or load both decks, to plan how each one mixes into the next.")}</EmptyDescription></EmptyHeader>
           </Empty>
         </FrameBody>}
     {locked && <FrameBody>
       <Progress value={Math.round(running.progress * 100)} max={100}>
-        <ProgressLabel>Deck {running.from === "A" ? 1 : 2} into deck {running.to === "A" ? 1 : 2}</ProgressLabel>
+        <ProgressLabel>{tr("Deck")} {running.from === "A" ? 1 : 2} {tr("into deck")} {running.to === "A" ? 1 : 2}</ProgressLabel>
         <ProgressValue>{(_, v) => `${v}%`}</ProgressValue>
       </Progress>
     </FrameBody>}
@@ -656,13 +659,13 @@ export function TransitionPanel({ dj }: { dj: DJ }) {
     <FrameFooter>
       <FrameMeta className="whitespace-normal"><TextSwap>{hint}</TextSwap></FrameMeta>
       <Field orientation="horizontal" className="w-auto gap-2">
-        <FieldLabel>Auto mix</FieldLabel>
+        <FieldLabel>{tr("Auto mix")}</FieldLabel>
         <Switch size="sm" checked={dj.autoMix} onCheckedChange={dj.setAutoMix}/>
       </Field>
       {running
-        ? <Hint label="Stop the mix" keys={MIX_KEY}><Button size="sm" variant="secondary" onClick={dj.cancelMix}>Stop mix</Button></Hint>
-        : <Hint label={onDecks && sel === 0 ? "Mix into the other deck now" : "Mix now plays the transition between the two loaded decks"} keys={MIX_KEY}>
-            <Button size="sm" disabled={!dj.plan} onClick={() => dj.plan && void dj.mix(dj.plan, true)}>Mix now</Button></Hint>}
+        ? <Hint label={tr("Stop the mix")} keys={MIX_KEY}><Button size="sm" variant="secondary" onClick={dj.cancelMix}>{tr("Stop mix")}</Button></Hint>
+        : <Hint label={onDecks && sel === 0 ? tr("Mix into the other deck now") : tr("Mix now plays the transition between the two loaded decks")} keys={MIX_KEY}>
+            <Button size="sm" disabled={!dj.plan} onClick={() => dj.plan && void dj.mix(dj.plan, true)}>{tr("Mix now")}</Button></Hint>}
     </FrameFooter>
   </Frame>;
 }
